@@ -1,0 +1,33 @@
+{
+  "name": "mandingo-foundry",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@ipld/car": "^5.5.0",
+    "@openzeppelin/contracts": "^5.2.0",
+    "@openzeppelin/contracts-upgradeable": "^5.2.0",
+    "@openzeppelin/merkle-tree": "^1.0.8",
+    "adm-zip": "^0.6.1",
+    "erc721a-upgradeable": "^4.3.0",
+    "esbuild": "^0.28.2",
+    "ethers": "^6.17.0",
+    "express": "^5.3.0",
+    "fflate": "^0.8.4",
+    "ganache": "^7.9.2",
+    "ipfs-only-hash": "^4.0.0",
+    "ipfs-unixfs-importer": "^15.4.0",
+    "multer": "^2.5.0",
+    "multiformats": "^13.4.2",
+    "pdfkit": "^0.21.0",
+    "sharp": "^0.34.5",
+    "solc": "^0.8.28",
+    "stripe": "^23.4.0",
+    "three": "^0.187.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node compile.mjs && node test.mjs",
+    "build": "node compile.mjs && esbuild browser.mjs --bundle --minify --outfile=../public/traits.js && esbuild wallet.mjs --bundle --minify --outfile=../public/wallet.js"
+  }
+}

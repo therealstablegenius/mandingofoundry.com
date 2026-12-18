@@ -1,0 +1,149 @@
+const paidMode=window.foundry==='checkout',localMode=window.foundry==='local'
+const $=id=>document.getElementById(id), form=$('studio'),fields=form.elements,canvas=document.querySelector('.art canvas'),dlg=document.querySelector('dialog'),panel=$('content')
+const paths={eye:'M2 12Q12 -4 22 12Q12 28 2 12 M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0',upload:'M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5',install:'M12 3v13m-6-6 6 6 6-6M3 16v5h18v-5',arrow:'M3 12h17m-6-6 6 6-6 6',expand:'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6'}
+document.querySelectorAll('i').forEach(el=>el.innerHTML='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="'+paths[el.dataset.i]+'"/></svg>')
+function render(){
+ const c=canvas.getContext('2d'),g=c.createLinearGradient(0,0,700,800)
+ g.addColorStop(0,'#402920');g.addColorStop(.48,'#180e0b');g.addColorStop(1,'#030304');c.fillStyle=g;c.fillRect(0,0,800,800)
+ c.filter='blur(25px)';c.fillStyle='#000000aa';c.beginPath();c.ellipse(415,705,195,24,0,0,7);c.fill();c.filter='none'
+ const {sin,cos,hypot}=Math,im=c.getImageData(0,0,800,800),zbuf=new Float32Array(640000).fill(-999)
+ function pos(t){return [sin(t)+2*sin(2*t),cos(t)-2*cos(2*t),-1.3*sin(3*t)]}
+ for(let j=0;j<4800;j++){
+ const t=j*Math.PI/2400,[x,y,z]=pos(t),[a,b,d]=pos(t+.001).map((v,i)=>v-[x,y,z][i]),h=hypot(a,b),l=hypot(h,d)
+ for(let k=0;k<850;k++){
+ const u=k*Math.PI/425,m=cos(u),n=sin(u),X=(-b*m-a*d/l*n)/h,Y=(a*m-b*d/l*n)/h,Z=h/l*n
+ if(Z<0)continue
+ const r=89+1.1*cos(72*u+12*t),px=Math.floor(400+94*x+r*X),py=Math.floor(467+94*y+r*Y),depth=z*94+r*Z
+ const wave=sin(5*X-3*Y+2*t+3*Z),light=.53+.34*Z-.25*Y-.15*X+.045*cos(72*u+12*t)
+ const shine=190*Math.pow(Math.max(0,1-4*(Y+.45*Z+.24*sin(4*X+t))**2),10)+95*Math.pow(1-Z,4)
+ const red=(213+54*wave)*light+shine,green=(141+60*cos(5*Y+4*Z+t)+18*wave)*light+shine,blue=(38+26*wave)*light+shine
+ for(const i of [px+800*py,px+800*py+1,px+800*py+800,px+800*py+801])if(depth>zbuf[i]){zbuf[i]=depth;im.data[i*4]=red;im.data[i*4+1]=green;im.data[i*4+2]=blue}
+ }}
+ c.putImageData(im,0,0)
+}
+render()
+function add(tag,str,parent=panel){const e=document.createElement(tag);e.textContent=str;parent.append(e);return e}
+function modal(title,msg){panel.replaceChildren();add('h2',title);if(msg)add('p',msg);dlg.showModal()}
+$('close').onclick=()=>dlg.close()
+$('expand').onclick=()=>{modal('Artwork');add('img','').src=art?$('preview').src:canvas.toDataURL()}
+$('fees').onclick=()=>modal('Pricing','Single artwork costs $19. Collections of two or more cost $19 plus $0.05 per item. 100 items cost $24 and 10,000 cost $519. ETH quotes use a separate rate of 0.006 ETH plus 0.000015 ETH per item for collections. '+(paidMode?'Confirm the final quote before paying.':'Demo only. No payment or blockchain transaction occurs.'))
+let promptEvent,art
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e})
+$('install').onclick=async()=>{if(promptEvent){await promptEvent.prompt();promptEvent=null}else modal('Install Mandingo Foundry','On iPhone or iPad, open in Safari, tap Share and choose Add to Home Screen. In Chrome or Edge, look for Install app in the browser menu. Installation depends on browser support.')}
+$('create').onclick=()=>{$('drop').focus()}
+$('test').onclick=()=>fields.wallet.value='0x'+'1'.repeat(40)
+function refresh(){
+ const n=Number(fields.supply.value)||1
+ $('chain').textContent=fields.network.value+' · '+fields.standard.value
+ $('edition').textContent='1 of '+n
+ $('price').textContent=fields.rail.value==='ETH'?(0.006+(n>1?n*.000015:0)).toFixed(6)+' ETH':(fields.rail.value==='Card'?'$':'')+(19+(n>1?n*.05:0)).toFixed(2)+(fields.rail.value==='USDC'?' USDC':'')
+ fields.rail.querySelectorAll('option')[1].disabled=fields.network.value==='Polygon'
+ if(fields.network.value==='Polygon'&&fields.rail.value==='ETH'){fields.rail.value='Card';return refresh()}
+ const counter=$('count');cancelAnimationFrame(counter.frame);const start=performance.now()
+ function roll(t){const x=quiet?1:Math.min(1,Math.max(0,(t-start)/400));counter.textContent=(art?Math.round(n*(1-(1-x)**3)):0).toLocaleString()+(art&&n===1?' planned token':' planned tokens');if(x<1)counter.frame=requestAnimationFrame(roll)}
+ roll(start)
+ $('nameplate').textContent=fields.title.value.trim()||(art?'Untitled':'Genesis Loop')
+ $('by').textContent='by '+(fields.artist.value.trim()||(art?'Artist':'Mandingo Foundry'))
+}
+function display(f,preview=f){
+ if(art)URL.revokeObjectURL($('preview').src)
+ art=f;canvas.hidden=!!f;$('badge').hidden=!!f;$('preview').hidden=!f;$('remove').hidden=!f
+ if(f)$('preview').src=URL.createObjectURL(preview)
+ $('filename').textContent=f?f.name:'Drag and drop your artwork'
+ $('error').textContent='';refresh()
+ $('proof').hidden=true;$('hash').textContent=''
+ if(f){statusFX('Hashing artwork',true);f.arrayBuffer().then(b=>crypto.subtle.digest('SHA-256',b)).then(h=>{if(f!==art)return
+ $('hash').textContent='SHA-256 · '+Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join('')
+ $('proof').hidden=false;statusFX('Local hash ready')})}
+ else statusFX('Waiting for artwork')
+}
+async function choose(f){
+ if(!f)return
+ try{if(fields.mode.value==='zip'){
+ if(window.foundry!=='private'&&f.size>10485760&&f.size<=524288000&&/\.zip$/i.test(f.name))return display(f,await(await fetch('/icon-512.png')).blob());if(!/\.zip$/i.test(f.name)||f.size>10485760)throw Error('Choose a ZIP up to 10 MB')
+ const thumb=await plan(f,+fields.supply.value,fields.seed.value)
+ return display(f,thumb)}
+ if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>10485760)throw Error()
+ const bitmap=await createImageBitmap(f);bitmap.close();display(f)}
+ catch(e){display(null);modal('Check your file',e.message||'Choose a readable PNG, JPG or WebP image up to 10 MB.')}
+}
+$('drop').onclick=()=>$('file').click()
+$('file').onchange=e=>{choose(e.target.files[0]);e.target.value=''}
+$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over')}
+$('drop').ondragleave=()=>$('drop').classList.remove('over')
+$('drop').ondrop=e=>{e.preventDefault();$('drop').ondragleave();choose(e.dataTransfer.files[0])}
+$('remove').onclick=()=>display(null)
+$('sample').onclick=()=>canvas.toBlob(b=>{fields.title.value||='Genesis Loop';fields.artist.value||='Mandingo Foundry';display(new File([b],'Genesis Loop.png',{type:'image/png'}))})
+form.oninput=()=>{refresh();$('saved').textContent=''}
+function draft(action,value){return new Promise((res,rej)=>{
+ const q=indexedDB.open('mandingofoundry',1);q.onupgradeneeded=()=>q.result.createObjectStore('draft')
+ q.onerror=rej;q.onsuccess=()=>{const tx=q.result.transaction('draft','readwrite'),s=tx.objectStore('draft'),request=action==='put'?s.put(value,1):s[action](1);tx.oncomplete=()=>res(request.result);tx.onabort=rej}
+})}
+$('save').onclick=async()=>{try{await draft('put',{art,values:Object.fromEntries(new FormData(form))});$('saved').textContent='Saved locally. Reopen on this device to resume.'}catch{$('saved').textContent='Device storage unavailable.'}}
+draft('get').then(d=>{if(d&&!art&&!fields.title.value){mode(d.values.mode==='zip');for(const k in d.values)if(k!=='rights'&&fields[k])fields[k].value=d.values[k];refresh();choose(d.art);$('saved').textContent='Local draft restored.'}}).catch(()=>{})
+let id=crypto.randomUUID()
+form.onsubmit=e=>{
+ e.preventDefault()
+ if(!art){$('drop').focus();return modal('Artwork required','Choose an image or use the sample artwork.')}
+ if(!fields.artist.value.trim()||!fields.title.value.trim()||/^0x0+$/.test(fields.wallet.value))return modal('Check details','Enter a title, artist and nonzero receiving address.')
+ const data=new FormData(form);data.set('art',art);data.set('id',id)
+ modal(paidMode?'Review checkout':localMode?'Review local export':'Review demo order',fields.supply.value+' on '+fields.network.value+' · '+fields.standard.value+' · '+$('price').textContent+' via '+fields.rail.value)
+ add('p',fields.title.value+' by '+fields.artist.value);add('p',fields.description.value);add('p','Delivery to '+fields.wallet.value);add('p',paidMode?'Payment authorizes publication of your files to IPFS and on-chain minting. Check the address and amount carefully.':localMode?'Generate local PNGs, metadata, a CAR archive and provenance records. No payment or mint.':'Due today $0.00. This stores your image and details privately for review. No NFT will be minted.')
+ const btn=add('button',paidMode?'Continue to payment':localMode?'Generate files':'Submit demo order');btn.className='primary'
+ btn.onclick=async()=>{statusFX('Submitting order',true);btn.disabled=true;btn.textContent='Uploading…'
+ try{const r=await fetch('/api/orders',{method:'POST',headers:{'x-studio':'demo'},body:data});if(!r.ok)throw Error()
+ const result=await r.json()
+ if(result.checkout){
+ const co=result.checkout
+ if(co.url){location.assign(co.url);return}
+ const msg=add('p','Confirm your chosen payment method.')
+ const txHash=await payQuote(co,x=>msg.textContent=x)
+ const v=await fetch('/api/v1/checkout/verify-crypto',{method:'POST',headers:{'Content-Type':'application/json','x-studio':'demo'},body:JSON.stringify({id:result.id,txHash})})
+ if(!v.ok){statusFX('Payment unconfirmed');msg.textContent='Keep this transaction hash. Do not pay again. '+txHash;return}
+ }
+ id=crypto.randomUUID();form.reset();mode(false);draft('delete').catch(()=>{});$('saved').textContent=''
+ statusFX('Order received');watch(result.id);modal(paidMode?'Payment verified':localMode?'Local export queued':'Demo order received','Order reference · '+result.id);add('button','View my orders').onclick=showOrders}
+ catch{statusFX('Submission unconfirmed');btn.disabled=false;btn.textContent='Retry submission';add('p','Order unconfirmed. Check My orders and your connection. Sign in to the private site to submit.')}
+ }
+}
+async function showOrders(){
+ modal('My orders','Loading…')
+ try{const list=await (await fetch('/api/orders',{cache:'no-store'})).json()
+ modal('My orders',list.length?'':'No demo orders yet.')
+ for(const o of list){
+ const item=add('article','');if(o.mode!=='zip')add('img','',item).src='/api/orders?id='+o.id;add('h3',o.title,item);add('small',o.status+' · '+new Date(o.created).toLocaleDateString(),item);add('p',o.artist+' · '+o.network+(o.paid?' · '+o.rail:' · $0 charged'),item);add('p',o.wallet,item)
+ if(['LOCAL_READY','COMPLETE'].includes(o.status)){
+ for(const filename of ['collection.car','proof.json','proof.pdf','allowlist.json','1.png','1.json']){
+ const a=add('a',filename,item);a.href='/api/files/'+o.id+'/'+filename;a.download=filename;a.style.cssText='display:inline-block;margin:10px 15px 4px 0'}
+ }else if(o.status==='WORKING'||o.status==='QUEUED'){add('button','Track job',item).onclick=()=>{watch(o.id);dlg.close()}}
+ const link=add('a','Download metadata draft',item);link.download='metadata.json';link.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({name:o.title,description:o.description,artist:o.artist,image_sha256:o.hash,edition:'1 of '+o.supply},null,2))
+ }}catch{modal('My orders','Reconnect and sign in to the private site to load your orders.')}
+}
+$('orders').onclick=showOrders
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
+
+function mode(zip){
+ fields.mode.value=zip?'zip':'single';fields.supply.value=zip?4:1;fields.seed.value='Genesis'
+ $('group').hidden=!zip;$('sample').hidden=zip||paidMode
+ $('single').setAttribute('aria-pressed',!zip);$('zip').setAttribute('aria-pressed',zip)
+ $('file').accept=zip?'.zip':'image/png,image/jpeg,image/webp'
+ $('hint').textContent=zip?(window.foundry==='private'?'Layered PNG archive · ZIP up to 10 MB':'ZIP up to 500 MB · Preview up to 10 MB'):'PNG, JPG or WEBP up to 10 MB'
+ display(null)
+}
+$('single').onclick=()=>mode(false);$('zip').onclick=()=>mode(true)
+fields.seed.onchange=fields.supply.onchange=()=>{if(art&&fields.mode.value==='zip')choose(art)}
+$('connect').onclick=async()=>{try{const [address]=await window.ethereum.request({method:'eth_requestAccounts'});fields.wallet.value=address}catch{modal('Wallet unavailable','Open your wallet and paste the public receiving address into the form.')}}
+$('proof').onclick=()=>{const a=document.createElement('a');a.download='provenance.json';a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({title:fields.title.value,artist:fields.artist.value,filename:art.name,sha256:$('hash').textContent.split(' ').pop(),created:new Date().toISOString(),status:'Local file fingerprint only. No ownership verification.'},null,2));a.click()}
+function watch(key){
+ const es=new EventSource('/api/v1/stream/'+key)
+ es.onmessage=e=>{const {step,detail}=JSON.parse(e.data);const done=['REVIEW','COMPLETE','ERROR'].includes(step);statusFX(detail,!done);if(done){es.close();if(step==='COMPLETE'&&dlg.open)showOrders()}}
+ es.onerror=()=>{es.close();statusFX('Stream offline · Check orders')}
+}
+refresh()
+
+if(localMode||paidMode){
+ $('allow').hidden=false
+ document.querySelector('.demo').textContent=paidMode?'Checkout enabled':'Local export'
+ document.querySelector('.price small').textContent=paidMode?'Review your quote before payment.':'Sample pricing. Local exports are free.'
+ if(paidMode){$('test').hidden=true;$('sample').hidden=true}
+}

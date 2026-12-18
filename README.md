@@ -1,0 +1,37 @@
+# Mandingo Foundry
+
+Howard Rice Media’s standalone NFT creation studio. Prepare one original image or a collection of weighted PNG layers. The studio works independently of AfroLedger. The wallet panel links to AfroLedger’s wallet guide and creation page. Only paste a public receiving address.
+
+## Run the export studio
+
+Use Node 24 with npm on a machine with disk space for originals, rendered images and archives.
+
+```sh
+cd engine
+npm ci
+npm run build
+npm test
+npm start
+```
+
+Open [the studio](http://127.0.0.1:3000/studio.html). Choose **Try sample art**, **Use demo address**, confirm permissions for the sample, then **Review order** and **Generate files**. Open **My orders** to retrieve the CAR, provenance PDF, JSON manifest, Merkle proofs and first token. Access is linked to a browser cookie. Local export uses no credentials, payment or live chain. Install from a supported browser. Drafts use IndexedDB on the current device. The service worker caches the shell. Generation, history and payment require the server.
+
+For a collection choose **Trait collection**, download the sample ZIP, select it and request four items. For real collections use folders such as `01_Background/Gold#5.png` and `02_Eyes/Brown#50.png`. Numbers after # are relative weights. Use equal-size static PNGs. Reuse the same seed, inputs, dependency versions and runtime for reproducible results. The browser previews the first combination for small archives. The Node service accepts ZIPs up to 500 MiB with 512 MiB expanded, 32 MiB per layer, up to 32 layers, 1,024 PNGs and 16,777,216 pixels per image. Run untrusted jobs in a resource-limited sandbox before offering this to the public. Some operations buffer the input in memory. Disk usage depends on supply and resolution.
+
+## Processing
+
+The server uses a single local worker, SQLite WAL, per-session history, staged originals, and replayable event streams. Keep one process per database. Jobs resume from the queue on restart. Failed jobs require operator review. Back up the entire private engine/state folder. Protect the session cookie. No public multi-user account recovery is provided.
+
+Sharp composites the ordered layers. The engine checks trait DNA and exact PNG duplicates, prepares CIDv1 links and writes one UnixFS CAR containing images and JSON. The allowlist is excluded from the CAR. PDF and JSON identify files and declared authorship only. The proof does not certify originality or transfer intellectual property. A declared license is a preference.
+
+## Payment and contract code
+
+Checkout is disabled by default. The independent Node service includes Stripe Checkout, raw signed webhooks at /webhooks/stripe, and EIP-712 native ETH and USDC invoices. Card and USDC quotes are $19 for a single item or $19 plus $0.05 per item above a supply of one, applied to all items in that collection. Native quotes are fixed separately. Polygon native checkout is disabled. A unique invoice and payment reference protect queue insertion. Unpaid staged files expire after 24 hours. A payment completed near expiry, late webhook or interrupted wallet return may require operator reconciliation before any retry.
+
+The factory uses creator-owned ERC-721A and ERC-1155 clones. The ERC-1155 path creates one unit per ID. ERC-2981 reports a creator royalty. The payment splitter accepts signed invoices, with a configurable treasury fraction at deployment. The server expects 8000 basis points. USDC sent to a relayer remains USDC. Budget native network gas separately. The sender journals signed transactions and attempts bounded 15% replacements after 30 seconds. Two confirmations are a policy threshold. Reconcile reorgs, stuck transactions and failed jobs manually.
+
+## Release boundaries
+
+This is a development build. The private hosted preview uses separate authenticated order intake with a 10 MiB limit. The Node export and contract engine runs separately. For integration testing inspect engine/.env.example, engine/payments.mjs and engine/sender.mjs. The live code paths require PAYMENTS=configured and ENABLE_SIGNING=YES, HTTPS, a protected signing service, chain-specific deployed contracts, RPC, a per-transaction ceiling and a CAR import endpoint accepting a raw CAR and returning a JSON cid. Validate the returned root and independently check retrieval before a public release. The supplied environment file contains no credentials. Never put keys into public scripts. Do not enable payments on this build without independent audit, test-network validation, operator authentication, quotas, isolation, signed webhook testing, reconciliation, refund handling and a retention policy.
+
+Local tests cover 10,000 unique seeded combinations, four PNGs, deterministic CAR roots, CID mismatch handling, SQLite replay, signed native payments, both clone types, mint caps and royalty queries. No live network or provider certification is implied. Arweave, media transcoding, passkey accounts, sponsored claims, explorer verification, plagiarism screening, enforceable license terms, automated takedowns, collectible storefronts, token gates, reveals and collaborator payouts remain planned.
