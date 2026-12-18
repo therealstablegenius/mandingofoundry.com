@@ -1,0 +1,9 @@
+{
+ "name":"mandingofoundry-com",
+ "main":"cloudflare.mjs",
+ "compatibility_date":"2026-06-01",
+ "workers_dev":true,
+ "preview_urls":false,
+ "routes":[{"pattern":"mandingofoundry.com","custom_domain":true}],
+ "assets":{"directory":"./public","binding":"ASSETS","run_worker_first":true}
+}

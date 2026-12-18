@@ -1,4 +1,4 @@
-const paidMode=window.foundry==='checkout',localMode=window.foundry==='local'
+const browserMode=window.foundry==='browser',paidMode=window.foundry==='checkout',localMode=window.foundry==='local'
 const $=id=>document.getElementById(id), form=$('studio'),fields=form.elements,canvas=document.querySelector('.art canvas'),dlg=document.querySelector('dialog'),panel=$('content')
 const paths={eye:'M2 12Q12 -4 22 12Q12 28 2 12 M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0',upload:'M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5',install:'M12 3v13m-6-6 6 6 6-6M3 16v5h18v-5',arrow:'M3 12h17m-6-6 6 6-6 6',expand:'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6'}
 document.querySelectorAll('i').forEach(el=>el.innerHTML='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="'+paths[el.dataset.i]+'"/></svg>')
@@ -60,7 +60,7 @@ function display(f,preview=f){
 async function choose(f){
  if(!f)return
  try{if(fields.mode.value==='zip'){
- if(window.foundry!=='private'&&f.size>10485760&&f.size<=524288000&&/\.zip$/i.test(f.name))return display(f,await(await fetch('/icon-512.png')).blob());if(!/\.zip$/i.test(f.name)||f.size>10485760)throw Error('Choose a ZIP up to 10 MB')
+ if(!browserMode&&window.foundry!=='private'&&f.size>10485760&&f.size<=524288000&&/\.zip$/i.test(f.name))return display(f,await(await fetch('/icon-512.png')).blob());if(!/\.zip$/i.test(f.name)||f.size>10485760)throw Error('Choose a ZIP up to 10 MB')
  const thumb=await plan(f,+fields.supply.value,fields.seed.value)
  return display(f,thumb)}
  if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>10485760)throw Error()
@@ -85,6 +85,7 @@ let id=crypto.randomUUID()
 form.onsubmit=e=>{
  e.preventDefault()
  if(!art){$('drop').focus();return modal('Artwork required','Choose an image or use the sample artwork.')}
+ if(browserMode)return runExport();
  if(!fields.artist.value.trim()||!fields.title.value.trim()||/^0x0+$/.test(fields.wallet.value))return modal('Check details','Enter a title, artist and nonzero receiving address.')
  const data=new FormData(form);data.set('art',art);data.set('id',id)
  modal(paidMode?'Review checkout':localMode?'Review local export':'Review demo order',fields.supply.value+' on '+fields.network.value+' · '+fields.standard.value+' · '+$('price').textContent+' via '+fields.rail.value)
@@ -107,6 +108,7 @@ form.onsubmit=e=>{
  }
 }
 async function showOrders(){
+ if(browserMode)return downloads()
  modal('My orders','Loading…')
  try{const list=await (await fetch('/api/orders',{cache:'no-store'})).json()
  modal('My orders',list.length?'':'No demo orders yet.')
@@ -127,7 +129,7 @@ function mode(zip){
  $('group').hidden=!zip;$('sample').hidden=zip||paidMode
  $('single').setAttribute('aria-pressed',!zip);$('zip').setAttribute('aria-pressed',zip)
  $('file').accept=zip?'.zip':'image/png,image/jpeg,image/webp'
- $('hint').textContent=zip?(window.foundry==='private'?'Layered PNG archive · ZIP up to 10 MB':'ZIP up to 500 MB · Preview up to 10 MB'):'PNG, JPG or WEBP up to 10 MB'
+ $('hint').textContent=zip?(!paidMode&&!localMode?'Layered PNG archive · ZIP up to 10 MB':'ZIP up to 500 MB · Preview up to 10 MB'):'PNG, JPG or WEBP up to 10 MB'
  display(null)
 }
 $('single').onclick=()=>mode(false);$('zip').onclick=()=>mode(true)
@@ -146,4 +148,47 @@ if(localMode||paidMode){
  document.querySelector('.demo').textContent=paidMode?'Checkout enabled':'Local export'
  document.querySelector('.price small').textContent=paidMode?'Review your quote before payment.':'Sample pricing. Local exports are free.'
  if(paidMode){$('test').hidden=true;$('sample').hidden=true}
+}
+
+let processing=false,latest,links=[]
+function downloads(){
+ if(!latest)return modal('My exports','No files generated in this session yet. Create an export and save your files before closing the studio.')
+ modal('Your export is ready','These files are on this device. Save both before closing the page. Nothing has been minted or published.')
+ add('p','Local CIDv1 · '+latest.root)
+ for(const url of links)URL.revokeObjectURL(url)
+ links=[]
+ for(const [label,file,ext] of [['Download artwork and metadata',latest.zip,'zip'],['Download IPFS archive',latest.archive,'car']]){
+ const a=add('a',label);a.href=URL.createObjectURL(file);a.download='mandingo-foundry.'+ext;links.push(a.href);a.className='primary';a.style.display='block'
+ }
+}
+function runExport(){
+ if(processing)return
+ const c=Object.fromEntries(new FormData(form));c.art=art
+ if(!c.title.trim()||!c.artist.trim())return modal('Check details','Enter a title and an artist name.')
+ const w=new Worker('/export.js')
+ const btn=document.querySelector('form .primary')
+ const done=()=>{processing=false;btn.disabled=false;btn.textContent='Generate export';w.terminate()}
+ const fail=message=>{done();statusFX('Export interrupted');modal('Export interrupted',message)}
+ w.onerror=()=>fail('This browser could not run the image processor. Try an updated browser or the standalone Node service.')
+ w.onmessage=({data})=>{
+ if(data.error)return fail(data.error)
+ if(data.progress){btn.textContent=data.progress;return}
+ latest=data;done();statusFX('Local export ready');downloads()
+ }
+ processing=true;statusFX('Preparing files',true);btn.disabled=true;btn.textContent='Preparing files…';w.postMessage(c)
+}
+if(browserMode){
+ document.querySelector('.demo').textContent='Free beta'
+ document.querySelector('.stage p').textContent='Prepare NFT artwork and metadata in your browser.'
+ $('orders').textContent='My exports'
+ $('fees').onclick=()=>modal('Pricing','Browser exports are free. Planned minting costs $19 for a single artwork or $19 plus $0.05 per item for a collection. Paid minting is not open yet.')
+ document.querySelector('.price small').textContent='Future minting estimate. Export free today. No upload, payment or mint.'
+ document.querySelector('.price b').textContent='Minting estimate'
+ fields.wallet.required=false
+ fields.rail.closest('label').hidden=true
+ fields.wallet.closest('label').firstChild.textContent='Receiving wallet (optional)'
+ $('test').hidden=true
+ document.querySelector('.check').lastChild.textContent='I own this artwork or have permission to prepare it for minting.'
+ document.querySelector('form .primary').textContent='Generate export'
+ $('save').insertAdjacentHTML('beforebegin','<p>Free local ZIP and CAR export. Save up to 64 MB of rendered artwork per export. Minting is not enabled.</p>')
 }

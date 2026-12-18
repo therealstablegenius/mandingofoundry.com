@@ -1,0 +1,22 @@
+export default {async fetch(request,env){
+ const url=new URL(request.url)
+ const origin=env.FOUNDRY_ORIGIN
+ if(url.pathname==='/')return Response.redirect(url.origin+'/studio.html',302)
+ if(url.pathname==='/healthz')return Response.json({service:'Mandingo Foundry',mode:origin?'server':'browser'})
+ if(url.pathname.startsWith('/api/')||url.pathname==='/webhooks/stripe'||url.pathname==='/runtime.js'){
+ if(!origin){
+ if(url.pathname==='/runtime.js')return new Response('window.foundry="browser"',{headers:{'content-type':'text/javascript','cache-control':'no-store'}})
+ return Response.json({error:'Server processing is offline'},{status:503})
+ }
+ const base=new URL(origin)
+ if(base.protocol!=='https:'||!env.ORIGIN_TOKEN)return new Response(null,{status:503})
+ base.pathname=url.pathname;base.search=url.search
+ const r=new Request(base.href,request);r.headers.set('X-Foundry-Origin',env.ORIGIN_TOKEN)
+ return fetch(r,{redirect:'manual'})
+ }
+ const src=await env.ASSETS.fetch(request);const response=new Response(src.body,src)
+ response.headers.set('X-Content-Type-Options','nosniff')
+ response.headers.set('Referrer-Policy','no-referrer')
+ response.headers.set('Content-Security-Policy',"default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+ return response
+}}
