@@ -1,6 +1,6 @@
 # Mandingo Foundry
 
-Howard Rice Media’s standalone NFT creation studio. Prepare one original image or a collection of weighted PNG layers. The studio works independently of AfroLedger. The wallet panel links to AfroLedger’s wallet guide and creation page. Only paste a public receiving address.
+Howard Rice Media’s standalone NFT creation studio. Prepare one original image, a collection of weighted PNG layers, or a music NFT from a song and cover art. The studio works independently of AfroLedger. The wallet panel links to AfroLedger’s wallet guide and creation page. Only paste a public receiving address.
 
 ## Run the export studio
 
@@ -36,9 +36,13 @@ This is a development build. The private hosted preview uses separate authentica
 
 Local tests cover 10,000 unique seeded combinations, four PNGs, deterministic CAR roots, CID mismatch handling, SQLite replay, signed native payments, both clone types, mint caps and royalty queries. No live network or provider certification is implied. Arweave, media transcoding, passkey accounts, sponsored claims, explorer verification, plagiarism screening, enforceable license terms, automated takedowns, collectible storefronts, token gates, reveals and collaborator payouts remain planned.
 
+## Music NFTs
+
+In browser mode, **Music** takes one MP3, WAV, FLAC, OGG or M4A file up to 50 MB plus optional PNG, JPG or WebP cover art (the gold HRM emblem is used if none is added). The export holds `1.<ext>`, `1-cover.<ext>`, `1.json` and `proof.json`. In the metadata, `image` is the cover's IPFS address and `animation_url` is the track's, both also listed with their MIME types under `properties.files`, alongside the audio's SHA-256. Artist, optional genre and BPM, duration and format become attributes. File types are checked by their bytes. The Node engine and contracts do not handle music yet.
+
 ## Ask Ezmerelda
 
-The studio's **Ask Ezmerelda** tab answers questions about NFTs and the studio through `/api/ezmerelda` on the Worker. Answers come from a 112-entry knowledge base, with an optional Ollama model behind a citation proof gate. She cannot mint, pay or sign. See [ezmerelda/README.md](ezmerelda/README.md).
+The studio's **Ask Ezmerelda** tab answers questions about NFTs and the studio through `/api/ezmerelda` on the Worker. Answers come from a 116-entry knowledge base, with an optional Ollama model behind a citation proof gate. She cannot mint, pay or sign. See [ezmerelda/README.md](ezmerelda/README.md).
 
 ## Cloudflare and AWS
 

@@ -2,7 +2,7 @@
 
 Ezmerelda answers questions in the studio (the **Ask Ezmerelda** tab). She cannot mint, pay, sign or change anything. She runs on the AXIOM0 → Ollama → Ezmerelda pattern, minus the Raspberry Pi 5:
 
-1. **Retrieve.** The Worker finds the closest numbered entries (K1…K112) in `kb.mjs`.
+1. **Retrieve.** The Worker finds the closest numbered entries (K1…K116) in `kb.mjs`.
 2. **Propose.** If an Ollama server is configured, the model answers from those excerpts only and cites them, like `[K12]`.
 3. **Dispose.** A deterministic proof gate rejects any answer with no citation, or a citation to an excerpt it was not given. A rejected answer, or an unreachable server, falls back to the knowledge-base entry itself. There is no cloud model fallback.
 4. **Record.** Each answer gets a SHA-256 receipt over the knowledge-base version, question, mode, citations and answer. Workers Logs keep the receipt and citations, not the question text.
@@ -16,7 +16,7 @@ An input gate runs first: a message that looks like a private key or recovery ph
 | `data/nft-fundamentals.jsonl` | 50 | NFT basics, standards, storage, royalties, markets |
 | `data/platform-architecture-1.jsonl` | 17 | Payments, splitters, nonce handling, Solidity safety |
 | `data/platform-architecture-2.jsonl` | 33 | Deployment, security, PWA, ticketing, Ollama |
-| `data/mandingo-studio.jsonl` | 12 | What this studio does today, from the repo README |
+| `data/mandingo-studio.jsonl` | 16 | What this studio does today, including music NFTs |
 
 One answer was corrected on import: Stripe signs `timestamp + "." + rawBody`, and the timestamp tolerance check is what stops replays.
 

@@ -46,11 +46,16 @@ function refresh(){
  $('nameplate').textContent=fields.title.value.trim()||(art?'Untitled':'Genesis Loop')
  $('by').textContent='by '+(fields.artist.value.trim()||(art?'Artist':'Mandingo Foundry'))
 }
+let cover=null
+const music=()=>fields.mode.value==='music'
+function player(f){const p=$('player');if(p.src)URL.revokeObjectURL(p.src);p.removeAttribute('src');p.hidden=!(f&&music());if(!p.hidden){p.src=URL.createObjectURL(f);p.load()}}
 function display(f,preview=f){
- if(art)URL.revokeObjectURL($('preview').src)
- art=f;if(f)$('vault').hidden=false;else if(!processing)$('vault').hidden=true;canvas.hidden=!!f;$('badge').hidden=!!f;$('preview').hidden=!f;$('remove').hidden=!f
- if(f)$('preview').src=URL.createObjectURL(preview)
- $('filename').textContent=f?f.name:'Drag and drop your artwork'
+ if($('preview').src.startsWith('blob:'))URL.revokeObjectURL($('preview').src)
+ const shown=!!(f&&preview)
+ art=f;if(f)$('vault').hidden=false;else if(!processing)$('vault').hidden=true;canvas.hidden=shown;$('badge').hidden=shown;$('preview').hidden=!shown;$('remove').hidden=!f
+ if(shown)$('preview').src=URL.createObjectURL(preview)
+ player(f)
+ $('filename').textContent=f?f.name:music()?'Drag and drop your track':'Drag and drop your artwork'
  $('error').textContent='';refresh()
  $('proof').hidden=true;$('hash').textContent=''
  if(f){statusFX('Hashing artwork',true);f.arrayBuffer().then(b=>crypto.subtle.digest('SHA-256',b)).then(h=>{if(f!==art)return
@@ -60,7 +65,10 @@ function display(f,preview=f){
 }
 async function choose(f){
  if(!f)return
- try{if(fields.mode.value==='zip'){
+ try{if(music()){
+ if(f.size>52428800||!(/^audio\//.test(f.type)||/\.(mp3|wav|flac|ogg|m4a|aac)$/i.test(f.name)))throw Error('Choose an MP3, WAV, FLAC, OGG or M4A file up to 50 MB.')
+ return display(f,cover)}
+ if(fields.mode.value==='zip'){
  if(!browserMode&&window.foundry!=='private'&&f.size>10485760&&f.size<=524288000&&/\.zip$/i.test(f.name))return display(f,await(await fetch('/icon-512.png')).blob());if(!/\.zip$/i.test(f.name)||f.size>10485760)throw Error('Choose a ZIP up to 10 MB')
  const thumb=await plan(f,+fields.supply.value,fields.seed.value)
  return display(f,thumb)}
@@ -74,14 +82,26 @@ $('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over')}
 $('drop').ondragleave=()=>$('drop').classList.remove('over')
 $('drop').ondrop=e=>{e.preventDefault();$('drop').ondragleave();choose(e.dataTransfer.files[0])}
 $('remove').onclick=()=>display(null)
-$('sample').onclick=()=>canvas.toBlob(b=>{fields.title.value||='Genesis Loop';fields.artist.value||='Mandingo Foundry';display(new File([b],'Genesis Loop.png',{type:'image/png'}))})
+// An 8-second demo track made in the browser, so anyone can try music mode without a file.
+function sampleTrack(){const rate=22050,len=rate*8,buf=new ArrayBuffer(44+len*2),v=new DataView(buf),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)))
+ w(0,'RIFF');v.setUint32(4,36+len*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,len*2,true)
+ const notes=[220,261.63,329.63,392,329.63,261.63,196,246.94],beat=rate/2
+ for(let i=0;i<len;i++){const n=Math.floor(i/beat)%notes.length,t=(i%beat)/rate,env=Math.exp(-t*5),kick=(i%rate<rate*.12)?Math.sin(2*Math.PI*55*t*(1-t*3))*Math.exp(-t*30)*.6:0
+  const x=(Math.sin(2*Math.PI*notes[n]*i/rate)*.35+Math.sin(2*Math.PI*notes[n]*2*i/rate)*.08)*env+kick;v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*30000,true)}
+ return new File([buf],'Genesis Loop.wav',{type:'audio/wav'})}
+$('sample').onclick=()=>{fields.title.value||='Genesis Loop';fields.artist.value||='Mandingo Foundry';if(music())return choose(sampleTrack());canvas.toBlob(b=>display(new File([b],'Genesis Loop.png',{type:'image/png'})))}
+$('coverbtn').onclick=()=>$('coverfile').click()
+$('coverfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return
+ try{if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>10485760)throw Error();(await createImageBitmap(f)).close()
+  cover=f;$('covername').textContent=f.name;$('coverbtn').textContent='Change cover art';if(art)display(art,cover)}
+ catch{modal('Check your cover','Choose a PNG, JPG or WebP image up to 10 MB.')}}
 form.oninput=()=>{refresh();$('saved').textContent=''}
 function draft(action,value){return new Promise((res,rej)=>{
  const q=indexedDB.open('mandingofoundry',1);q.onupgradeneeded=()=>q.result.createObjectStore('draft')
  q.onerror=rej;q.onsuccess=()=>{const tx=q.result.transaction('draft','readwrite'),s=tx.objectStore('draft'),request=action==='put'?s.put(value,1):s[action](1);tx.oncomplete=()=>res(request.result);tx.onabort=rej}
 })}
 $('save').onclick=async()=>{try{await draft('put',{art,values:Object.fromEntries(new FormData(form))});$('saved').textContent='Saved locally. Reopen on this device to resume.'}catch{$('saved').textContent='Device storage unavailable.'}}
-draft('get').then(d=>{if(d&&!art&&!fields.title.value){mode(d.values.mode==='zip');for(const k in d.values)if(k!=='rights'&&fields[k])fields[k].value=d.values[k];refresh();choose(d.art);$('saved').textContent='Local draft restored.'}}).catch(()=>{})
+draft('get').then(d=>{if(d&&!art&&!fields.title.value){mode(d.values.mode);for(const k in d.values)if(k!=='rights'&&fields[k])fields[k].value=d.values[k];refresh();choose(d.art);$('saved').textContent='Local draft restored.'}}).catch(()=>{})
 let id=crypto.randomUUID()
 form.onsubmit=e=>{
  e.preventDefault()
@@ -125,15 +145,16 @@ async function showOrders(){
 $('orders').onclick=showOrders
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
 
-function mode(zip){
- fields.mode.value=zip?'zip':'single';fields.supply.value=zip?4:1;fields.seed.value='Genesis'
- $('group').hidden=!zip;$('seedrow').hidden=!zip;$('sample').hidden=zip||paidMode
- $('single').setAttribute('aria-pressed',!zip);$('zip').setAttribute('aria-pressed',zip)
- $('file').accept=zip?'.zip':'image/png,image/jpeg,image/webp'
- $('hint').textContent=zip?(!paidMode&&!localMode?'Layered PNG archive · ZIP up to 10 MB':'ZIP up to 500 MB · Preview up to 10 MB'):'PNG, JPG or WEBP up to 10 MB'
+function mode(m){
+ const zip=m===true||m==='zip',song=m==='music'
+ fields.mode.value=song?'music':zip?'zip':'single';fields.supply.value=zip?4:1;fields.seed.value='Genesis'
+ $('group').hidden=!zip;$('seedrow').hidden=!zip;$('musicgroup').hidden=!song;$('sample').hidden=zip||paidMode;$('sample').textContent=song?'Try sample track':'Try sample art'
+ $('single').setAttribute('aria-pressed',!zip&&!song);$('zip').setAttribute('aria-pressed',zip);$('music').setAttribute('aria-pressed',song)
+ $('file').accept=song?'audio/*,.mp3,.wav,.flac,.ogg,.m4a':zip?'.zip':'image/png,image/jpeg,image/webp'
+ $('hint').textContent=song?'MP3, WAV, FLAC, OGG or M4A up to 50 MB':zip?(!paidMode&&!localMode?'Layered PNG archive · ZIP up to 10 MB':'ZIP up to 500 MB · Preview up to 10 MB'):'PNG, JPG or WEBP up to 10 MB'
  display(null)
 }
-$('single').onclick=()=>mode(false);$('zip').onclick=()=>mode(true)
+$('single').onclick=()=>mode(false);$('zip').onclick=()=>mode(true);$('music').onclick=()=>mode('music')
 fields.seed.onchange=fields.supply.onchange=()=>{if(art&&fields.mode.value==='zip')choose(art)}
 $('connect').onclick=async()=>{
  if(!window.ethereum){modal('No wallet found','Install or open a browser wallet, then press Connect wallet again. You can also paste a public receiving address. Never share a recovery phrase or private key.');const a=add('a','Create a wallet with AfroLedger ↗');a.href='https://afroledger.org/wallet-create';a.target='_blank';a.rel='noreferrer';return}
@@ -161,13 +182,14 @@ function downloads(){
  add('p','Local CIDv1 · '+latest.root)
  for(const url of links)URL.revokeObjectURL(url)
  links=[]
- for(const [label,file,ext] of [['Download artwork and metadata',latest.zip,'zip'],['Download IPFS archive',latest.archive,'car']]){
+ for(const [label,file,ext] of [['Download files and metadata',latest.zip,'zip'],['Download IPFS archive',latest.archive,'car']]){
  const a=add('a',label);a.href=URL.createObjectURL(file);a.download='mandingo-foundry.'+ext;links.push(a.href);a.className='primary';a.style.display='block'
  }
 }
-function runExport(){
+async function runExport(){
  if(processing)return
  const c=Object.fromEntries(new FormData(form));c.art=art
+ if(c.mode==='music'){c.cover=cover||await new Promise(r=>canvas.toBlob(r));c.duration=$('player').duration||0}
  if(!c.title.trim()||!c.artist.trim())return modal('Check details','Enter a title and an artist name.')
  const w=new Worker('/export.js')
  const btn=document.querySelector('form .primary')
@@ -195,6 +217,7 @@ if(browserMode){
  $('test').hidden=true
  document.querySelector('.check').lastChild.textContent='I own this artwork or have permission to prepare it for minting.'
  document.querySelector('form .primary').textContent='Generate export'
+ $('music').hidden=false
  $('save').insertAdjacentHTML('beforebegin','<p>Free local ZIP and CAR export. Save up to 64 MB of rendered artwork per export. Minting is not enabled.</p>')
 }
 form.addEventListener('invalid',e=>{const d=e.target.closest('details');if(d)d.open=true},true)
