@@ -1,0 +1,139 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Mandingo Foundry single-writer origin behind an HTTPS load balancer
+Parameters:
+  Vpc:
+    Type: AWS::EC2::VPC::Id
+  PublicSubnets:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: Two public subnets in distinct availability zones
+  PrivateSubnet:
+    Type: AWS::EC2::Subnet::Id
+    Description: Private subnet with outbound NAT
+  Certificate:
+    Type: String
+    Description: Regional ACM certificate ARN covering the origin hostname
+  SecretArn:
+    Type: String
+    Description: Secrets Manager ARN of dotenv formatted runtime configuration
+  Repository:
+    Type: String
+    AllowedPattern: '[a-z0-9_-]+'
+    Default: mandingo-foundry
+  Digest:
+    Type: String
+    AllowedPattern: 'sha256:[0-9a-f]{64}'
+  Ami:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+Resources:
+  Edge:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: HTTPS only
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
+  App:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Load balancer traffic only
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 3000
+          ToPort: 3000
+          SourceSecurityGroupId: !Ref Edge
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ec2.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+        - PolicyName: FoundryOrigin
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref SecretArn
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: '*'
+              - Effect: Allow
+                Action: [ecr:BatchGetImage, ecr:GetDownloadUrlForLayer, ecr:BatchCheckLayerAvailability]
+                Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${Repository}
+  Profile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref Role]
+  Host:
+    Type: AWS::EC2::Instance
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      ImageId: !Ref Ami
+      InstanceType: m6i.xlarge
+      IamInstanceProfile: !Ref Profile
+      SubnetId: !Ref PrivateSubnet
+      SecurityGroupIds: [!Ref App]
+      MetadataOptions:
+        HttpTokens: required
+        HttpPutResponseHopLimit: 1
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs: {VolumeType: gp3, VolumeSize: 250, Encrypted: true, DeleteOnTermination: false}
+      Tags:
+        - {Key: Name, Value: MandingoFoundry}
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euo pipefail
+          umask 077
+          dnf install -y docker
+          systemctl enable --now docker
+          registry=${AWS::AccountId}.dkr.ecr.${AWS::Region}.${AWS::URLSuffix}
+          aws ecr get-login-password --region ${AWS::Region} | docker login --username AWS --password-stdin "$registry"
+          docker pull "$registry/${Repository}@${Digest}"
+          docker logout "$registry"
+          install -d -o 1000 -g 1000 -m 700 /var/lib/foundry
+          trap 'rm -f /run/foundry.env' EXIT
+          aws secretsmanager get-secret-value --region ${AWS::Region} --secret-id '${SecretArn}' --query SecretString --output text >/run/foundry.env
+          docker run -d --name foundry --restart unless-stopped --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:size=1g --memory 12g --pids-limit 384 --log-opt max-size=10m --log-opt max-file=4 -p 3000:3000 --env-file /run/foundry.env -v /var/lib/foundry:/srv/engine/state "$registry/${Repository}@${Digest}"
+  Balancer:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Subnets: !Ref PublicSubnets
+      SecurityGroups: [!Ref Edge]
+      LoadBalancerAttributes:
+        - {Key: idle_timeout.timeout_seconds, Value: '300'}
+  Group:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      VpcId: !Ref Vpc
+      Protocol: HTTP
+      Port: 3000
+      HealthCheckPath: /healthz
+      Targets:
+        - Id: !Ref Host
+  Listener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref Balancer
+      Port: 443
+      Protocol: HTTPS
+      Certificates:
+        - CertificateArn: !Ref Certificate
+      DefaultActions:
+        - Type: forward
+          TargetGroupArn: !Ref Group
+Outputs:
+  OriginDNS:
+    Value: !GetAtt Balancer.DNSName
+  InstanceId:
+    Value: !Ref Host

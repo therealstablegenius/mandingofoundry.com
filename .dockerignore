@@ -1,0 +1,7 @@
+**
+!engine/
+!engine/*.mjs
+!engine/*.sol
+!engine/package*.json
+!public/
+!public/*

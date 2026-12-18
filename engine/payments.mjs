@@ -52,7 +52,8 @@ export async function checkout(db,j){
  if(j.state!=='AWAITING_PAYMENT'||expiry<=Date.now()/1000)throw Error('Quote expired')
  if(c.rail==='Card'){
  const stripe=new Stripe(process.env.STRIPE_SECRET_KEY)
- const s=await stripe.checkout.sessions.create({mode:'payment',payment_method_types:['card'],metadata:{key:j.k},expires_at:expiry,line_items:[{quantity:1,price_data:{currency:'usd',unit_amount:Number(amount),product_data:{name:'Mandingo Foundry • '+c.supply}}}],success_url:process.env.APP_URL+'/studio.html?paid=1',cancel_url:process.env.APP_URL+'/studio.html'},{idempotencyKey:j.k})
+ const single=c.supply===1&&process.env.STRIPE_SINGLE_PRICE
+ const s=await stripe.checkout.sessions.create({mode:'payment',payment_method_types:['card'],metadata:{key:j.k},expires_at:expiry,line_items:[single?{quantity:1,price:single}:{quantity:1,price_data:{currency:'usd',unit_amount:Number(amount),product_data:{name:'Mandingo Foundry • '+c.supply}}}],success_url:process.env.APP_URL+'/studio.html?paid=1',cancel_url:process.env.APP_URL+'/studio.html'},{idempotencyKey:j.k})
  db.prepare('update jobs set session=? where k=?').run(s.id,j.k);return {url:s.url}
  }
  const domain={name:'AXIOM',version:'1',chainId:chains[c.network],verifyingContract:c.splitter}

@@ -18,6 +18,9 @@ function event(k,step,detail){sql('insert into events(k,body) values(?,?)').run(
 const own=(req,k)=>{const j=get(k);if(!j||j.owner!==req.user)throw Error('Access denied');return j}
 const upload=multer({dest:'state/tmp',limits:{files:1,fileSize:500*1024*1024,fields:25,fieldSize:128000}})
 app.disable('x-powered-by')
+if(process.env.NODE_ENV==='production'&&(!process.env.ORIGIN_TOKEN||process.env.ORIGIN_TOKEN.length<32))throw Error('Set a strong origin token')
+app.get('/healthz',(req,res)=>res.json({ok:!!sql('select 1').get()}))
+app.use((req,res,next)=>{if(process.env.ORIGIN_TOKEN&&req.get('x-foundry-origin')!==process.env.ORIGIN_TOKEN)return res.sendStatus(403);next()})
 app.use((req,res,next)=>{
  res.set('X-Content-Type-Options','nosniff')
  if(req.path.startsWith('/api/'))res.set('Cache-Control','private, no-store')
@@ -98,4 +101,4 @@ async function worker(){
  setTimeout(worker,500)
 }
 worker()
-app.listen(Number(process.env.PORT||3000),'127.0.0.1',()=>console.log('Mandingo Foundry listening on loopback'))
+app.listen(Number(process.env.PORT||3000),process.env.BIND_ADDRESS||'127.0.0.1',()=>console.log('Mandingo Foundry listening on loopback'))
