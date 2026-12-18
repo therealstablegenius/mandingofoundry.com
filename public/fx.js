@@ -1,7 +1,7 @@
 const E=id=>document.getElementById(id)
 let quiet=matchMedia('(prefers-reduced-motion: reduce)').matches,audio,on=false,hot=false,mx=.5,my=.5
 function flag(id,state,label){const b=E(id);b.setAttribute('aria-pressed',state);b.setAttribute('aria-label',label);b.title=label}
-function motion(){document.body.classList.toggle('still',quiet);flag('motion',!quiet,quiet?'Motion off':'Motion on');E('alien-canvas').hidden=quiet}
+function motion(){document.body.classList.toggle('still',quiet);flag('motion',!quiet,quiet?'Motion off':'Motion on');E('alien-canvas').hidden=quiet;const v=document.querySelector('.brand .logo');if(v){quiet?v.pause():v.play().catch(()=>{})}}
 motion();E('motion').onclick=()=>{quiet=!quiet;motion()}
 function tone(hz,vol=.035,d=.25){
  if(!on)return
@@ -42,7 +42,7 @@ function depth(){
  const s=Math.min(scrollY,430)
  E('back').style.transform='translate3d('+(mx-.5)*-17+'px,'+(s*.04+(my-.5)*8)+'px,0)'
  E('front').style.transform='translate3d('+(mx-.5)*5+'px,'+s*.018+'px,0)'
- document.querySelector('.brand img').style.transform='translate3d('+(mx-.5)*9+'px,'+(my-.5)*9+'px,0)'
+ document.querySelector('.brand .logo').style.transform='translate3d('+(mx-.5)*9+'px,'+(my-.5)*9+'px,0)'
 }
 addEventListener('pointermove',e=>{mx=e.clientX/innerWidth;my=e.clientY/innerHeight;depth()},{passive:true});addEventListener('scroll',depth,{passive:true})
 function dust(){
