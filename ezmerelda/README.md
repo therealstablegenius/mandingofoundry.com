@@ -53,3 +53,7 @@ Ollama has no login of its own. Never expose port 11434 to the internet without 
 ## Fine-tuning (optional, needs a GPU)
 
 The Modelfile prompt plus retrieval works without training. To bake the style in, train a LoRA on `ezmerelda-nft.jsonl` with Unsloth or Axolotl, export a GGUF adapter, uncomment the `ADAPTER` line in the Modelfile and run `ollama create` again. 112 pairs is a small set: keep retrieval and the proof gate on, because a fine-tune alone will still make things up.
+
+## Voice
+
+Ezmerelda speaks with the browser's built-in speech service, tuned to match her on therealhowardrice.cricket: a female English voice where the device has one, rate 0.96, pitch 1.12. She reads her greeting and each answer aloud (citation tags stripped), every answer has a **Hear it** button, and the speaker icon in her panel turns her voice on or off. That choice is remembered on the device. Where the browser supports speech recognition (Chrome, Edge, Safari), a microphone button lets people ask out loud. That uses the browser's own speech service, which may send audio to its provider, and the panel says so. Nothing is spoken through or stored by the Worker.
