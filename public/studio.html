@@ -1,32 +1,37 @@
 <!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Mandingo Foundry | Sovereign NFT Vault</title><meta name=theme-color content="#d4af37"><link rel=manifest href="/manifest.json"><link rel=icon href="/192.png"><link rel=apple-touch-icon href="/192.png"><link rel=stylesheet href="/studio.css"></head>
-<body><canvas id="alien-canvas" aria-hidden="true"></canvas><header><nav><a href="/studio.html" class=brand><img src=/192.png width=36 alt="">Mandingo Foundry</a><div class=tabs><button class=active id=create>Create</button><button id=orders>My orders</button><button id=fees>Pricing</button></div><button id=audio aria-pressed=false>Sound off</button><button id=install class=outline><i data-i=install></i> Install app</button></nav></header>
-<main><div class="heading stage"><div id=back></div><div id=front><div class=kicker>HOWARD RICE MEDIA &nbsp; / &nbsp; NFT STUDIO</div><h1>Sovereign NFT Vault</h1><p>Turn your original artwork into a digital collectible.</p><div class="controls"><span class=demo>Private demo</span><button id=motion>Motion on</button><button id=gyro hidden>Enable tilt</button></div></div></div>
-<form id=studio><section class=panel><h2>Upload artwork</h2>
+<body><canvas id="alien-canvas" aria-hidden="true"></canvas><header><nav><a href="/studio.html" class=brand><img src=/192.png width=36 alt="">Mandingo Foundry</a><div class=tabs><button class=active id=create>Create</button><button id=orders><span id=orderslabel>My orders</span><span class=count id=ordercount hidden>0</span></button><button id=fees>Pricing</button></div><div class=util><span class="demo mode" id=mode title="What this version of the studio does">Private preview</span><button class=icon id=motion aria-pressed=true aria-label="Motion on" title="Motion on"><i data-i=motion></i></button><button class=icon id=gyro hidden aria-pressed=false aria-label="Enable tilt" title="Enable tilt"><i data-i=tilt></i></button><button class=icon id=audio aria-pressed=false aria-label="Sound off" title="Sound off"><i data-i=sound></i></button><button class="icon" id=install aria-label="Install app" title="Install app"><i data-i=install></i></button></div></nav></header>
+<main><div class="heading stage"><div id=back></div><div id=front><div class=kicker>HOWARD RICE MEDIA &nbsp; / &nbsp; NFT STUDIO</div><h1>Sovereign NFT Vault</h1><p>Turn your original artwork into a digital collectible.</p><ol class=steps><li>Upload</li><li>Name</li><li>Generate</li></ol></div></div>
+<form id=studio><section class=panel><h2><span class=num>1</span> Upload artwork</h2>
 <div class=choices><button type=button id=single aria-pressed=true>Single artwork</button><button type=button id=zip aria-pressed=false>Trait collection</button></div>
 <input type=hidden name=mode value=single>
 <div hidden id=group><small>Use ordered PNG folders like 01_Background/Gold#5.png. <a href="/traits.zip" download>Sample ZIP</a></small>
-<div class=row><label>Supply<input name=supply type=number required min=1 max=10000 value=1></label><label>Seed<input name=seed value=Genesis maxlength=64 required></label></div></div>
+<label>Supply<input name=supply type=number required min=1 max=10000 value=1></label></div>
 <input type=file hidden id=file accept="image/png,image/jpeg,image/webp">
 <button type=button id=drop><span class=up><i data-i=upload></i></span><strong id=filename>Drag and drop your artwork</strong><small id=hint>PNG, JPG or WEBP up to 10 MB</small><span class=browse>Choose file</span></button>
 <div class=pair><button type=button id=sample>Try sample art</button><button type=button id=remove hidden>Remove file</button></div>
-<h2>Details</h2><label>Title<input name=title maxlength=80 required placeholder="Give your NFT a name"></label>
+<h2><span class=num>2</span> Details</h2><label>Title<input name=title maxlength=80 required placeholder="Give your NFT a name"></label>
 <label>Artist name<input name=artist maxlength=80 required placeholder="Your name or alias"></label>
 <label>Description <small>(optional)</small><textarea name=description maxlength=800 rows=3 placeholder="Tell the story behind your artwork"></textarea></label>
-<div class=row><label>Network<select name=network><option>Base</option><option>Ethereum</option><option>Polygon</option></select></label><label>Standard<select name=standard><option>ERC-721A</option><option>ERC-1155</option></select></label>
-<label>Symbol<input required name=symbol value=ART maxlength=12 pattern="[A-Za-z0-9]+"></label><label>Royalty (bps)<input required name=royalty type=number min=0 max=1500 value=500></label></div>
-<label>Proposed license<select name=license><option>Personal display</option><option>Commercial use</option><option>Exclusive transfer request</option></select></label>
-<small>Draft preference only. No rights transfer in demo mode.</small>
+<label>Network<select name=network><option>Base</option><option>Ethereum</option><option>Polygon</option></select></label>
+<label>License<select name=license><option>Personal display</option><option>Commercial use</option><option>Exclusive transfer request</option></select></label>
+<small>Recorded as your stated preference. It does not transfer rights.</small>
 <label>Payment preview<select name=rail><option>Card</option><option>ETH</option><option>USDC</option></select></label>
-<label>Receiving wallet<input name=wallet required pattern="0x[0-9A-Fa-f]{40}" placeholder="0x…" autocomplete=off></label>
-<button id=test type=button>Use demo address</button>
-<details><summary>Use an AfroLedger wallet</summary><p><a href="https://afroledger.org/#wallet" target=_blank rel=noreferrer>Wallet guide ↗</a> · <a href="https://afroledger.org/wallet-create" target=_blank rel=noreferrer>Create wallet ↗</a></p><small>Paste only your public receiving address above, or select an account from your wallet.</small><button type=button id=connect>Connect browser wallet</button></details>
-<label hidden id=allow>Allowlist <small>(optional, one address per line)</small><textarea name=allowlist rows=2></textarea></label><label class=check><input type=checkbox name=rights required>I own this artwork or have permission to mint it.</label>
+<div class=wallet><div class=pair><span class=lbl id=walletlbl>Receiving wallet</span></div>
+<button type=button id=connect class=connect><i data-i=wallet></i> Connect wallet</button>
+<label class=sub>Or paste a public address<input name=wallet required pattern="0x[0-9A-Fa-f]{40}" placeholder="0x…" autocomplete=off aria-labelledby=walletlbl></label>
+<small class=links><button type=button id=test>Use demo address</button> <span>New to wallets? <a href="https://afroledger.org/#wallet" target=_blank rel=noreferrer>AfroLedger guide ↗</a> · <a href="https://afroledger.org/wallet-create" target=_blank rel=noreferrer>Create wallet ↗</a></span></small></div>
+<details id=advanced><summary>Advanced contract settings</summary>
+<label hidden id=seedrow>Seed<input name=seed value=Genesis maxlength=64 required></label>
+<div class=row><label>Standard<select name=standard><option>ERC-721A</option><option>ERC-1155</option></select></label><label>Symbol<input required name=symbol value=ART maxlength=12 pattern="[A-Za-z0-9]+"></label></div>
+<label>Royalty (basis points)<input required name=royalty type=number min=0 max=1500 value=500></label><small>500 = 5% on resales, where marketplaces honor it.</small>
+<label hidden id=allow>Allowlist <small>(optional, one address per line)</small><textarea name=allowlist rows=2></textarea></label></details>
+<label class=check><input type=checkbox name=rights required>I own this artwork or have permission to mint it.</label>
 <p id=error role=alert></p>
 <button class=primary>Review order <i data-i=arrow></i></button><button type=button id=save>Save draft on this device</button><small id=saved role=status></small>
 </section>
 <aside><div class=panel><div class=pair><h2>Live preview</h2><i data-i=eye></i></div>
-<div class=art><canvas width=800 height=800></canvas><img alt="Your artwork" hidden id=preview><span id=badge>Sample artwork</span><button type=button title="Expand artwork" aria-label="Expand artwork" id=expand><i data-i=expand></i></button></div>
+<div class=art><canvas width=800 height=800 role=img aria-label="Golden emblem shown until you add artwork"></canvas><img alt="Preview of your artwork" hidden id=preview><span id=badge>Sample emblem</span><button type=button title="Expand artwork" aria-label="Expand artwork" id=expand><i data-i=expand></i></button></div>
 <div class="pair caption"><div><h3 id=nameplate>Chromatic Loop</h3><small id=by>by Mandingo Foundry</small></div><span id=edition class=edition>1 of 1</span></div>
 <div class="pair chain"><span>Network</span><b id=chain>Base</b></div></div>
-<div class="panel price"><div class=pair><b>Minting service</b><strong id=price>$19.00</strong></div><small>Estimated service fee. No charge in demo mode.</small></div><div class="panel monitor"><div class=pair><h2>Vault activity</h2><div id=iris></div></div><p id=statusText>Waiting for artwork</p><small id=hash></small><p id=count>0 assets selected</p><button type=button id=proof hidden>Download provenance JSON</button></div></aside></form>
+<div class="panel price"><div class=pair><b>Minting service</b><strong id=price>$19.00</strong></div><small>Estimated service fee.</small></div><div class="panel monitor" id=vault hidden><div class=pair><h2>Vault activity</h2><div id=iris></div></div><p id=statusText>Waiting for artwork</p><small id=hash></small><p id=count>0 assets selected</p><button type=button id=proof hidden>Download provenance JSON</button></div></aside></form>
 </main><dialog><button id=close aria-label=Close>×</button><div id=content></div></dialog><script src="/wallet.js"></script><script src="/runtime.js"></script><script src="/traits.js"></script><script src="/fx.js"></script><script src="/studio.js"></script></body></html>

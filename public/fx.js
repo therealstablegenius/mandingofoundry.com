@@ -1,6 +1,7 @@
 const E=id=>document.getElementById(id)
 let quiet=matchMedia('(prefers-reduced-motion: reduce)').matches,audio,on=false,hot=false,mx=.5,my=.5
-function motion(){document.body.classList.toggle('still',quiet);E('motion').textContent=quiet?'Motion off':'Motion on';E('alien-canvas').hidden=quiet}
+function flag(id,state,label){const b=E(id);b.setAttribute('aria-pressed',state);b.setAttribute('aria-label',label);b.title=label}
+function motion(){document.body.classList.toggle('still',quiet);flag('motion',!quiet,quiet?'Motion off':'Motion on');E('alien-canvas').hidden=quiet}
 motion();E('motion').onclick=()=>{quiet=!quiet;motion()}
 function tone(hz,vol=.035,d=.25){
  if(!on)return
@@ -9,7 +10,7 @@ function tone(hz,vol=.035,d=.25){
  o.frequency.value=hz*n;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.014);g.gain.exponentialRampToValueAtTime(.0001,t+d)
  o.connect(g).connect(audio.destination);o.start();o.stop(t+d+.02)
  }}
-E('audio').onclick=async()=>{try{audio??=new (window.AudioContext||window.webkitAudioContext)();await audio.resume();on=!on;E('audio').textContent=on?'Sound on':'Sound off';E('audio').setAttribute('aria-pressed',on);tone(55,.14,.8)}catch{E('audio').textContent='Sound unavailable'}}
+E('audio').onclick=async()=>{try{audio??=new (window.AudioContext||window.webkitAudioContext)();await audio.resume();on=!on;flag('audio',on,on?'Sound on':'Sound off');tone(55,.14,.8)}catch{flag('audio',false,'Sound unavailable')}}
 document.querySelectorAll('button').forEach(b=>b.onmouseenter=()=>tone(730,.009,.11))
 function decode(el,text){
  clearInterval(el.timer);el.textContent=text;el.setAttribute('aria-label',text)
@@ -17,7 +18,7 @@ function decode(el,text){
  let i=0;el.timer=setInterval(()=>{i+=3;el.textContent=[...text].map((c,j)=>j<i||c===' '?c:'◈⬡⌖01X'[Math.floor(Math.random()*6)]).join('');if(i>=text.length)clearInterval(el.timer)},35)
 }
 decode(document.querySelector('.kicker'),'HOWARD RICE MEDIA  /  NFT STUDIO')
-function statusFX(text,busy=false){hot=busy;document.body.classList.toggle('busy',busy);decode(E('statusText'),text);tone(busy?55:740,busy?.1:.03,busy?.7:.3)}
+function statusFX(text,busy=false){if(busy)E('vault').hidden=false;hot=busy;document.body.classList.toggle('busy',busy);decode(E('statusText'),text);tone(busy?55:740,busy?.1:.03,busy?.7:.3)}
 function tilt(el,x,y){
  if(quiet)return
  el.style.setProperty('--x',100*x+'%');el.style.setProperty('--y',100*y+'%')
@@ -34,7 +35,7 @@ if('DeviceOrientationEvent'in window&&matchMedia('(pointer:coarse)').matches){
  let enabled=false
  const rotate=e=>tilt(document.querySelector('aside .panel'),.5+Math.max(-.5,Math.min(.5,e.gamma/60)),.5+Math.max(-.5,Math.min(.5,(e.beta-45)/90)))
  E('gyro').onclick=async()=>{try{if(!enabled&&DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')return
- enabled=!enabled;window[enabled?'addEventListener':'removeEventListener']('deviceorientation',rotate);E('gyro').textContent=enabled?'Disable tilt':'Enable tilt';if(!enabled)tilt(document.querySelector('aside .panel'),.5,.5)}catch{E('gyro').textContent='Tilt unavailable'}}
+ enabled=!enabled;window[enabled?'addEventListener':'removeEventListener']('deviceorientation',rotate);flag('gyro',enabled,enabled?'Disable tilt':'Enable tilt');if(!enabled)tilt(document.querySelector('aside .panel'),.5,.5)}catch{flag('gyro',false,'Tilt unavailable')}}
 }
 function depth(){
  if(quiet)return
