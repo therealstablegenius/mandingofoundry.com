@@ -3,6 +3,7 @@
 // and let a deterministic gate dispose. A rejected or unreachable model falls back to the
 // knowledge base itself, never to another cloud model. Every answer carries a receipt hash.
 import KB, {KB_VERSION} from './kb.mjs'
+import {GREETINGS, MAXIMS, OPENERS, NO_MATCH, SECRET, VOICE, pick} from './persona.mjs'
 
 const STOP = new Set('a an and are as at be by can do does for from how i in is it its my of on or should the this to use what when where which who why will with you your'.split(' '))
 const words = s => (s.toLowerCase().match(/[a-z0-9]+(?:-[a-z0-9]+)*/g) || []).filter(w => w.length > 1 && !STOP.has(w))
@@ -13,8 +14,8 @@ const idf = w => Math.log(1 + DOCS.length / (DF.get(w) || DOCS.length))
 
 export function retrieve(question, k = 3) {
   const terms = [...new Set(words(question))]
-  return DOCS.map(d => ({e: d.e, score: terms.reduce((s, w) => s + idf(w) * ((d.q.has(w) ? 2 : 0) + (d.a.has(w) ? 1 : 0)), 0)}))
-    .filter(r => r.score >= 2.5).sort((x, y) => y.score - x.score).slice(0, k).map(r => r.e)
+  return DOCS.map(d => ({e: d.e, inQ: terms.some(w => d.q.has(w)), score: terms.reduce((s, w) => s + idf(w) * ((d.q.has(w) ? 2 : 0) + (d.a.has(w) ? 1 : 0)), 0)}))
+    .filter(r => r.inQ && r.score >= 2.5).sort((x, y) => y.score - x.score).slice(0, k).map(r => r.e)
 }
 
 // Input gate: refuse secrets before anything is searched, logged or forwarded.
@@ -24,7 +25,7 @@ export function inputGate(question) {
   if (q.length > 500) return {ok: false, why: 'Keep questions under 500 characters.'}
   const lower = q.toLowerCase().replace(/[^a-z\s]/g, ' ').trim().split(/\s+/)
   if (/\b(0x)?[0-9a-f]{64}\b/i.test(q) || ([12, 15, 18, 21, 24].includes(lower.length) && lower.every(w => /^[a-z]{3,8}$/.test(w)) && !/[?]/.test(q)))
-    return {ok: false, secret: true, why: 'That looks like a private key or recovery phrase. I did not read, store or send it. Never share those with anyone, me included. If it was real, move your funds to a new wallet.'}
+    return {ok: false, secret: true, why: SECRET}
   return {ok: true, q}
 }
 
@@ -35,7 +36,8 @@ Rules:
 - Mandingo Foundry runs in browser mode today: free exports, no upload, no payment and no minting.
 - Never ask for or accept a recovery phrase or private key.
 - Give general information, not financial, legal or tax advice, and do not predict prices.
-- Be clear and brief: at most 6 sentences.`
+- Be clear and brief: at most 6 sentences.
+${VOICE}`
 
 // Output gate: the model's answer must cite at least one excerpt and only excerpts it was given.
 export function proofGate(answer, ids) {
@@ -71,7 +73,7 @@ export async function ask(question, env = {}) {
   if (!gate.ok) return {answer: gate.why, sources: [], mode: 'refused', kb: KB_VERSION}
   const hits = retrieve(gate.q), ids = hits.map(e => e.id)
   let answer, mode, cited = ids.slice(0, 1), note
-  if (!hits.length) { answer = "I don't have that in my knowledge base yet. Try asking about NFT standards, metadata, IPFS, royalties, minting security, or how to use Mandingo Foundry."; mode = 'knowledge-base'; cited = [] }
+  if (!hits.length) { answer = NO_MATCH; mode = 'knowledge-base'; cited = [] }
   else if (env.OLLAMA_URL && /^https:/.test(env.OLLAMA_URL)) {
     try {
       const proposed = await askOllama(env, gate.q, hits), check = proofGate(proposed, ids)
@@ -83,5 +85,7 @@ export async function ask(question, env = {}) {
   const sources = hits.filter(e => cited.includes(e.id)).map(e => ({id: e.id, q: e.q}))
   const hash = await receipt({kb: KB_VERSION, q: gate.q, mode, cited, answer})
   console.log(JSON.stringify({ezmerelda: {kb: KB_VERSION, mode, cited, note, receipt: hash}}))
-  return {answer, sources, related: hits.filter(e => !cited.includes(e.id)).map(e => ({id: e.id, q: e.q})), mode, note, kb: KB_VERSION, receipt: hash.slice(0, 16)}
+  return {answer, sources, related: hits.filter(e => !cited.includes(e.id)).map(e => ({id: e.id, q: e.q})), mode, note, opener: cited.length && mode !== 'ollama' ? pick(OPENERS, hash.slice(8)) : undefined, maxim: cited.length ? pick(MAXIMS, hash) : undefined, kb: KB_VERSION, receipt: hash.slice(0, 16)}
 }
+
+export const greeting = (seed = Date.now()) => pick(GREETINGS, seed)

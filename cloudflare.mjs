@@ -1,8 +1,9 @@
-import {ask} from './ezmerelda/ask.mjs'
+import {ask,greeting} from './ezmerelda/ask.mjs'
 export default {async fetch(request,env){
  const url=new URL(request.url)
  if(url.pathname==='/api/ezmerelda'){
- if(request.method!=='POST')return Response.json({error:'POST a JSON body: {"question":"..."}'},{status:405,headers:{allow:'POST'}})
+ if(request.method==='GET')return Response.json({greeting:greeting()},{headers:{'cache-control':'no-store'}})
+ if(request.method!=='POST')return Response.json({error:'POST a JSON body: {"question":"..."}'},{status:405,headers:{allow:'GET, POST'}})
  const raw=await request.text()
  if(raw.length>2048)return Response.json({error:'Question too long'},{status:413})
  let question;try{question=JSON.parse(raw).question}catch{return Response.json({error:'Send JSON'},{status:400})}
