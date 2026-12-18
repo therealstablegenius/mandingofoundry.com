@@ -1,5 +1,13 @@
+import {ask} from './ezmerelda/ask.mjs'
 export default {async fetch(request,env){
  const url=new URL(request.url)
+ if(url.pathname==='/api/ezmerelda'){
+ if(request.method!=='POST')return Response.json({error:'POST a JSON body: {"question":"..."}'},{status:405,headers:{allow:'POST'}})
+ const raw=await request.text()
+ if(raw.length>2048)return Response.json({error:'Question too long'},{status:413})
+ let question;try{question=JSON.parse(raw).question}catch{return Response.json({error:'Send JSON'},{status:400})}
+ return Response.json(await ask(question,env),{headers:{'cache-control':'no-store'}})
+ }
  const origin=env.FOUNDRY_ORIGIN
  if(url.pathname==='/')return Response.redirect(url.origin+'/studio.html',302)
  if(url.pathname==='/healthz')return Response.json({service:'Mandingo Foundry',mode:origin?'server':'browser'})

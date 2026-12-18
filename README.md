@@ -36,6 +36,10 @@ This is a development build. The private hosted preview uses separate authentica
 
 Local tests cover 10,000 unique seeded combinations, four PNGs, deterministic CAR roots, CID mismatch handling, SQLite replay, signed native payments, both clone types, mint caps and royalty queries. No live network or provider certification is implied. Arweave, media transcoding, passkey accounts, sponsored claims, explorer verification, plagiarism screening, enforceable license terms, automated takedowns, collectible storefronts, token gates, reveals and collaborator payouts remain planned.
 
+## Ask Ezmerelda
+
+The studio's **Ask Ezmerelda** tab answers questions about NFTs and the studio through `/api/ezmerelda` on the Worker. Answers come from a 112-entry knowledge base, with an optional Ollama model behind a citation proof gate. She cannot mint, pay or sign. See [ezmerelda/README.md](ezmerelda/README.md).
+
 ## Cloudflare and AWS
 
 [Mandingo Foundry](https://mandingofoundry.com) runs the Cloudflare Worker on the main branch. In browser mode it generates ZIP and CAR exports locally, with a 10 MiB input limit and a 64 MB rendered artwork limit. No account or payment is needed for this mode. Use the standalone engine for larger jobs. See [AWS deployment instructions](aws/README.md) for the container, secret configuration and CloudFormation stack.
