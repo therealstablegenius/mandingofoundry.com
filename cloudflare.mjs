@@ -1,6 +1,8 @@
 import {ask,greeting} from './ezmerelda/ask.mjs'
-export default {async fetch(request,env){
+import {handleDecode} from './decoder-api.mjs'
+export default {async fetch(request,env,ctx){
  const url=new URL(request.url)
+ if(url.pathname.startsWith('/api/decode/'))return handleDecode(request,env,ctx)
  if(url.pathname==='/api/ezmerelda'){
  if(request.method==='GET')return Response.json({greeting:greeting()},{headers:{'cache-control':'no-store'}})
  if(request.method!=='POST')return Response.json({error:'POST a JSON body: {"question":"..."}'},{status:405,headers:{allow:'GET, POST'}})

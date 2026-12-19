@@ -44,6 +44,15 @@ In browser mode, **Music** takes one MP3, WAV, FLAC, OGG or M4A file up to 50 MB
 
 `/contracts.html` explains every function of `NFTStudioFactory`, `Art721`/`Art1155` and `SaaSPaymentSplitter` in plain language (who can call it, what it does, when it refuses) and shows the real source from `public/contracts/`. Its sandbox runs `public/contract-sim.js`, a line-by-line model of the contracts. `npm run check:contracts` in `engine` compiles the contracts, replays 64 scenarios on both the model and the bytecode in Ganache, requires identical outcomes, and fails if `public/contracts/*.sol` drift from `engine/*.sol`.
 
+## Contract Decoder
+
+`/decoder.html` explains any contract on Base, free. Paste an address, or upload `.sol` files or a Solidity standard-JSON input, which are read in the browser and never uploaded.
+
+- **Verified contracts:** the Worker (`decoder-api.mjs`, `GET /api/decode/source`) gets the source from Sourcify, falling back to Blockscout. It follows EIP-1967 and EIP-1167 proxies to their logic contract and reads `owner()` from Base. `public/decoder/analyze.js` explains each function: who can call it, what it does, what makes it refuse. It flags upgradeability, uncapped minting, block lists, trading switches, fee changes, pausing and fund withdrawals.
+- **Unverified contracts:** the Worker reads the bytecode instead. It skips the CBOR metadata, keeps only PUSH4 selectors in the dispatcher's compare (`PUSH4 [DUP] EQ`), names them from a built-in table and the Sourcify signature database (cached a day), and flags DELEGATECALL and SELFDESTRUCT.
+- **Plain-words summary:** `POST /api/decode/summary` asks Workers AI (`AI` binding) for a short summary from the decoded facts. A proof gate withholds it if it names a function that isn't in the contract, links anywhere, or gives a verdict or advice.
+- **Report:** `public/decoder/report.js` builds the email and download copies, and both carry the Howard Rice Media ad. Until email sending is on, **Email me this report** opens the customer's mail app with the report written in. `POST /api/decode/email` sends it from the Foundry once the Worker has a `send_email` binding named `EMAIL`, a `TURNSTILE_SECRET`, and optionally `EMAIL_FROM`. Sending to any address needs Workers Paid and the domain onboarded in Email Service.
+
 ## Ask Ezmerelda
 
 The studio's **Ask Ezmerelda** tab answers questions about NFTs and the studio through `/api/ezmerelda` on the Worker. Answers come from a 123-entry knowledge base, with an optional Ollama model behind a citation proof gate. She cannot mint, pay or sign. See [ezmerelda/README.md](ezmerelda/README.md).

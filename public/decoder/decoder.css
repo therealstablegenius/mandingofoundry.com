@@ -1,0 +1,15 @@
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.decode{margin-top:18px}.modes{display:flex;gap:8px;margin-bottom:14px}.modes button{border:1px solid var(--line);border-radius:30px;padding:9px 14px;color:#cbc5ba;font-weight:700}.modes [aria-selected=true]{background:#2b2415;color:var(--light);border-color:var(--gold)}
+.inrow{display:flex;gap:10px;flex-wrap:wrap}.inrow input{flex:1 1 280px;padding:13px;font:15px ui-monospace,Menlo,monospace;margin:0}.inrow .act{width:auto;margin:0;padding:12px 22px;font-weight:800}
+.drop{display:block;border:1px dashed var(--gold);border-radius:12px;padding:22px;text-align:center;cursor:pointer;color:var(--light)}.drop.over{background:#241e11}.drop input{display:block;margin:0 auto 10px}.drop span{display:block;margin-top:6px;font-size:13px;color:#a9a294}
+#by-file .act{margin-top:12px}.tryline{margin:12px 0 0;font-size:14px;color:#a9a294}.linkish{color:var(--gold);text-decoration:underline;padding:0;font-size:14px}
+.status{min-height:1.4em;margin:10px 0 0;font-size:15px;color:#d9d3c6}.status.err{color:#ffb4a2}
+.rhead{margin-top:22px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end}.rhead h2{font:normal 32px/1.15 Georgia,serif;color:#fff5cf;margin:4px 0;overflow-wrap:anywhere}.rhead select{margin-top:6px;padding:9px}
+.lead{margin-top:14px;font-size:17px;line-height:1.6;color:#ece6d8}.ai{margin-top:14px;border-color:#5a4a1c;background:#16130b}.ai p{font-size:16px;line-height:1.6;color:#fff5cf;margin:6px 0}.ai small{color:#a9a294}
+.sec{font:normal 24px/1.2 Georgia,serif;color:#fff5cf;margin:28px 0 10px}
+.flag{border-radius:12px;padding:12px 14px;margin-top:10px;border-left:4px solid;background:#0d0d11}.flag b{display:block;margin-bottom:3px}.flag p{margin:0;font-size:15px;color:#d9d3c6;overflow-wrap:anywhere}.flag i{color:#a9a294}
+.flag.high{border-color:#f97066}.flag.high b{color:#ffb4a2}.flag.caution{border-color:#fdb022}.flag.caution b{color:#fedf89}.flag.info{border-color:#53b1fd}.flag.info b{color:#b2ddff}
+.cat{margin:18px 0 4px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:800}.reads{font-size:14px;color:#c9c3b6;line-height:1.7}
+.mail{margin-top:28px}.mail .pair2{margin-top:10px}.mail .pair2 button{border:1px solid var(--line);border-radius:10px;padding:11px}
+.ad{margin-top:20px;background:#0b0b0e;border-color:#5a4a1c}.ad .kicker{color:var(--gold)}.ad h3{font:normal 26px/1.2 Georgia,serif;color:#f5d77b;margin:6px 0}.ad p{font-size:15px;color:#d9d3c6}.ad a.act{display:inline-block;width:auto;padding:10px 16px;font-weight:800;margin-top:4px}.ad small{display:block;margin-top:10px;color:#a39c8c}
+.disclaimer{margin-top:16px}
