@@ -23,7 +23,7 @@ export function reportHTML(r, meta = {}) {
   const sections = Object.keys(CAT).filter(k => groups[k]).map(k => k === 'read'
     ? `<h3 style="font-size:16px;margin:22px 0 6px;color:#101828">${CAT[k]}</h3><p style="margin:0;color:#475467;font-size:14px">${groups[k].map(f => esc(f.name)).join(', ')}</p>`
     : `<h3 style="font-size:16px;margin:22px 0 6px;color:#101828">${CAT[k]}</h3>` + groups[k].map(f => `<p style="margin:0 0 10px;font-size:14px;color:#344054"><code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;color:#101828">${esc(f.name)}</code> · <b>${esc(f.who.join(', ') || 'anyone')}</b><br>${esc(f.does)}${f.notes.length ? ' <span style="color:#667085">(' + f.notes.map(esc).join(', ') + ')</span>' : ''}${f.refuses.length ? '<br><span style="color:#667085">Refuses: ' + f.refuses.map(esc).join('; ') + '</span>' : ''}</p>`).join('')).join('')
-  const ai = meta.ai ? `<p style="margin:16px 0 0;padding:14px;background:#f9f5e8;border-radius:8px;font-size:15px;color:#101828;line-height:1.55"><b>In plain words</b><br>${esc(meta.ai)}<br><span style="font-size:12px;color:#667085">Written by AI from the decoded facts and checked: it may only name functions that exist in this contract.</span></p>` : ''
+  const ai = meta.ai ? `<p style="margin:16px 0 0;padding:14px;background:#f9f5e8;border-radius:8px;font-size:15px;color:#101828;line-height:1.55"><b>In plain words</b><br>${esc(meta.ai).replace(/`([^`<]+)`/g, '<code style="background:#efe6c8;padding:1px 5px;border-radius:4px">$1</code>')}<br><span style="font-size:12px;color:#667085">Written by AI from the decoded facts and checked: it may only name functions that exist in this contract.</span></p>` : ''
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(r.name)} · Contract report</title></head>
 <body style="margin:0;background:#f4f1ea;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;background:#ffffff;border-radius:12px;overflow:hidden">
@@ -43,7 +43,7 @@ export function reportHTML(r, meta = {}) {
 
 export function reportText(r, meta = {}, max = 1800) {
   const lines = [`Contract report: ${r.name}`, meta.address ? `Base · ${meta.address}` : 'Uploaded source', '', r.summary]
-  if (meta.ai) lines.push('', 'In plain words: ' + meta.ai)
+  if (meta.ai) lines.push('', 'In plain words: ' + meta.ai.replace(/`/g, ''))
   if (r.flags.length) lines.push('', 'What to watch:', ...r.flags.map(f => `- ${f.level.toUpperCase()}: ${f.title}${f.functions.length ? ' (' + f.functions.join(', ') + ')' : ''}`))
   const ad = ['', '— From Howard Rice Media —', HRM_AD.headline, HRM_AD.sub, HRM_AD.offer, HRM_AD.link, '', DISCLAIMER]
   let text = lines.join('\n')

@@ -88,7 +88,7 @@ async function summarize(report) {
   try {
     const r = await fetch('/api/decode/summary', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({facts: facts(report)})})
     const {ai} = await r.json()
-    if (ai && current === mine) { mine.meta.ai = ai; $('#aitext').textContent = ai; $('#ai').hidden = false }
+    if (ai && current === mine) { mine.meta.ai = ai; $('#aitext').innerHTML = esc(ai).replace(/`([^`<]+)`/g, '<code>$1</code>'); $('#ai').hidden = false }
   } catch {}
 }
 

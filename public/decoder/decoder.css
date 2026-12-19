@@ -13,3 +13,4 @@
 .mail{margin-top:28px}.mail .pair2{margin-top:10px}.mail .pair2 button{border:1px solid var(--line);border-radius:10px;padding:11px}
 .ad{margin-top:20px;background:#0b0b0e;border-color:#5a4a1c}.ad .kicker{color:var(--gold)}.ad h3{font:normal 26px/1.2 Georgia,serif;color:#f5d77b;margin:6px 0}.ad p{font-size:15px;color:#d9d3c6}.ad a.act{display:inline-block;width:auto;padding:10px 16px;font-weight:800;margin-top:4px}.ad small{display:block;margin-top:10px;color:#a39c8c}
 .disclaimer{margin-top:16px}
+.ai code{font:600 14px ui-monospace,Menlo,monospace;color:#f5d77b;background:#2b2415;padding:1px 6px;border-radius:5px}
