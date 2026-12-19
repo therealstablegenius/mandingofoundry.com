@@ -62,7 +62,7 @@ function members(body) {
   }
   // Public state variables get automatic read functions.
   const flat = body.replace(/\{[^{}]*\}/g, '{}')
-  const sv = /^\s*([A-Za-z_][\w.]*(?:\s*\[[^\]]*\])*|mapping\s*\([^;]*?\))\s+(?:[a-z]+\s+)*public\s+(?:[a-z]+\s+)*([A-Za-z_]\w*)\s*(?:=[^;]*)?;/gm
+  const sv = /(?:^|[;{}])\s*([A-Za-z_][\w.]*(?:\s*\[[^\]]*\])*|mapping\s*\([^;]*?\))\s+(?:[a-z]+\s+)*public\s+(?:[a-z]+\s+)*([A-Za-z_]\w*)\s*(?:=[^;]*)?;/gm
   while ((m = sv.exec(flat))) state.push(m[2])
   return {functions, modifiers, publicVars: state}
 }
@@ -100,6 +100,7 @@ function access(fn, modsDef, order) {
     if (/msg\.sender\s*(==|!=)\s*owner\b|_checkOwner\s*\(|owner\(\)\s*(==|!=)\s*msg\.sender|msg\.sender\s*(==|!=)\s*owner\(\)/.test(code)) who.add('the owner')
     for (const r of code.matchAll(/(?:_checkRole|hasRole)\s*\(\s*([A-Za-z_]\w*)/g)) who.add('accounts with ' + words(r[1]).replace(/ role$/, '') + ' role')
     for (const r of code.matchAll(/msg\.sender\s*(?:==|!=)\s*([A-Za-z_]\w*)\b/g)) if (!/owner/.test(r[1])) who.add('the ' + words(r[1]))
+    for (const r of code.matchAll(/(?:require\s*\(|if\s*\(\s*!?)\s*_?([A-Za-z_]\w*)\s*\[\s*msg\.sender\s*\]\s*[,)]/g)) who.add('approved ' + words(r[1].replace(/^(is|_is)/, '')))
     if (/tx\.origin/.test(code)) notes.add('uses tx.origin')
   }
   for (const m of fn.modifiers) {
@@ -137,6 +138,7 @@ function explain(fn, who) {
   if (/fee|tax/.test(l) && /^(set|update|change)/.test(l)) return ['fees', 'Changes the fee or tax charged on activity.']
   if (/maxtx|maxwallet|limit/.test(l) && /^(set|update|change|remove)/.test(l)) return ['limits', 'Changes the limits on how much an address can hold or move.']
   if (/^(approve|setapprovalforall|permit|increaseallowance|decreaseallowance)$/.test(l)) return ['approvals', 'Lets another address spend or move the caller’s tokens.']
+  if (/^(add|remove|configure|update|set|grant|revoke)\w*minter/.test(l)) return ['control', /^(remove|revoke)/.test(l) ? 'Takes away an address’s permission to create new tokens.' : 'Gives an address permission to create new tokens, or changes how many it may create.']
   if (/^(set|update|change|configure)/.test(l)) return ['settings', 'Changes the setting “' + words(n.replace(/^(set|update|change|configure)/, '')) + '”.']
   if (/mint/.test(l) || /\b_mint\w*\s*\(|\b_safeMint\s*\(/.test(code)) return ['mint', 'Creates new tokens' + (who.length ? '.' : ', and anyone can call it.')]
   if (/burn/.test(l) || /\b_burn\w*\s*\(/.test(code)) return ['burn', 'Destroys tokens for good.']
@@ -156,6 +158,7 @@ export function analyze(sources, meta = {}) {
   const order = linearize(contracts, main), seen = new Set(), fns = []
   for (const c of order) for (const f of c.functions) {
     const key = f.name + '/' + f.params.length
+    if (!f.hasBody && f.name !== 'constructor') continue
     if (f.name !== 'constructor' && seen.has(key)) continue
     if (f.name === 'constructor' && c.name !== main) continue
     seen.add(key)
@@ -165,13 +168,13 @@ export function analyze(sources, meta = {}) {
   }
   for (const c of order) for (const v of c.publicVars) if (!fns.some(f => f.name === v)) fns.push({name: v, from: c.name, params: [], mutability: 'view', category: 'read', does: 'Read only: reports ' + words(v) + '. Changes nothing.', who: [], notes: [], refuses: [], code: ''})
   const all = order.flatMap(c => c.functions), allCode = all.map(f => f.code).join('\n'), names = new Set(fns.map(f => f.name))
-  const type = names.has('ownerOf') && names.has('tokenURI') ? 'ERC-721 NFT collection' : names.has('balanceOfBatch') ? 'ERC-1155 multi-token collection' : names.has('allowance') && names.has('totalSupply') ? 'ERC-20 token' : /upgradeTo|_implementation|delegatecall/.test(allCode) && fns.length < 12 ? 'proxy' : 'smart contract'
+  const type = names.has('ownerOf') && names.has('tokenURI') ? 'ERC-721 NFT collection' : names.has('balanceOfBatch') ? 'ERC-1155 multi-token collection' : names.has('totalSupply') && names.has('balanceOf') && names.has('transfer') ? 'ERC-20 token' : /upgradeTo|_implementation|delegatecall/.test(allCode) && fns.length < 12 ? 'proxy' : 'smart contract'
   const restricted = fns.filter(f => f.who.length && f.category !== 'read' && f.category !== 'setup')
   const flags = [], flag = (level, title, detail, list) => flags.push({level, title, detail, functions: (list || []).map(f => f.name)})
   const by = cat => restricted.filter(f => f.category === cat)
   if (meta.proxy?.isProxy) flag('high', 'Upgradeable: the code can be changed', 'This address is a proxy. Its logic lives in another contract that an admin can swap out, so what it does today can change later.')
   else if (by('upgrade').length || /_authorizeUpgrade|upgradeToAndCall/.test(allCode)) flag('high', 'Upgradeable: the code can be changed', 'Whoever controls upgrades can replace the contract’s logic.', by('upgrade'))
-  if (by('mint').length) { const capped = /maxSupply|MAX_SUPPLY|cap\b|_cap\b|totalSupply\(\)\s*\+.*<=|maxMint/i.test(by('mint').map(f => f.code).join('') + allCode); flag(capped ? 'caution' : 'high', 'Privileged minting' + (capped ? '' : ' with no visible cap'), 'Special accounts can create new tokens' + (capped ? ', up to a cap written in the code.' : '. No supply cap was found, which can dilute holders.'), by('mint')) }
+  if (by('mint').length) { const capped = /maxSupply|MAX_SUPPLY|cap\b|_cap\b|totalSupply\(\)\s*\+.*<=|maxMint|minterAllowed|minterAllowance|mintAllowance/i.test(by('mint').map(f => f.code).join('') + allCode); flag(capped ? 'caution' : 'high', 'Privileged minting' + (capped ? '' : ' with no visible cap'), 'Special accounts can create new tokens' + (capped ? ', within limits written in the code, such as a supply cap or a per-minter allowance.' : '. No supply cap was found, which can dilute holders.'), by('mint')) }
   if (by('lists').some(f => /blacklist|blocklist|denylist|ban|bot/i.test(f.name))) flag('high', 'Addresses can be blocked', 'Special accounts can add addresses to a block list, which can stop them from selling or transferring.', by('lists').filter(f => /blacklist|blocklist|denylist|ban|bot/i.test(f.name)))
   if (by('trading').length) flag('high', 'Trading can be switched on or off', 'Special accounts control whether others can trade. A switch like this is how some tokens trap buyers.', by('trading'))
   if (by('fees').length) { const capped = by('fees').some(f => /require\s*\([^;]*(<=|<)\s*\w*/.test(f.code)); flag(capped ? 'caution' : 'high', 'Fees can be changed' + (capped ? '' : ' with no visible limit'), capped ? 'Fees can be adjusted within a limit written in the code.' : 'Fees or taxes can be raised and no upper limit was found.', by('fees')) }
@@ -227,7 +230,7 @@ export function analyzeBytecode({signatures = [], opcodes = {}, proxy, owner, si
   if (opcodes.delegatecall && !proxy?.isProxy) flag('caution', 'Runs outside code (delegatecall)', 'The bytecode contains DELEGATECALL, so it can run another contract’s code in its own storage.')
   if (owner) flag('info', owner === '0x0000000000000000000000000000000000000000' ? 'Ownership has been renounced' : 'Current owner on Base', owner === '0x0000000000000000000000000000000000000000' ? 'owner() returns the zero address.' : 'owner() returns ' + owner + '.')
   const rank = {high: 0, caution: 1, info: 2}; flags.sort((a, b) => rank[a.level] - rank[b.level])
-  const names = new Set(fns.map(f => f.name)), type = names.has('ownerOf') && names.has('tokenURI') ? 'ERC-721 NFT collection' : names.has('balanceOfBatch') ? 'ERC-1155 multi-token collection' : names.has('allowance') && names.has('totalSupply') ? 'ERC-20 token' : 'smart contract'
+  const names = new Set(fns.map(f => f.name)), type = names.has('ownerOf') && names.has('tokenURI') ? 'ERC-721 NFT collection' : names.has('balanceOfBatch') ? 'ERC-1155 multi-token collection' : names.has('totalSupply') && names.has('balanceOf') && names.has('transfer') ? 'ERC-20 token' : 'smart contract'
   const label = name || 'This contract', highs = flags.filter(f => f.level === 'high')
   const summary = `${label} looks like ${/^[aeiou]/i.test(type) ? 'an' : 'a'} ${type}, read from ${size ? size.toLocaleString('en-US') + ' bytes of ' : ''}unverified bytecode. ${fns.length} of its ${signatures.length} functions were named${unknown.length ? ', ' + unknown.length + ' are unknown' : ''}. ` + (highs.length ? 'Biggest things to know: ' + highs.map(f => f.title.toLowerCase()).join('; ') + '.' : 'No major risk patterns were found, but without source code that is a weak signal.')
   const ORDER = ['upgrade', 'control', 'mint', 'burn', 'fees', 'lists', 'trading', 'limits', 'pausing', 'funds', 'settings', 'transfers', 'approvals', 'payments', 'setup', 'other', 'read']

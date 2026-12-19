@@ -72,7 +72,7 @@ function show(look, name) {
   $('#other').innerHTML = choices.map(c => `<option${c === report.name ? ' selected' : ''}>${esc(c)}</option>`).join('')
   $('#other').onchange = e => show(look, e.target.value)
   $('#rsum').textContent = report.summary
-  $('#flags').innerHTML = report.flags.map(f => `<div class="flag ${f.level}"><b>${LEVEL[f.level]} · ${esc(f.title)}</b><p>${esc(f.detail)}${f.functions.length ? ' <i>(' + f.functions.map(esc).join(', ') + ')</i>' : ''}</p></div>`).join('')
+  $('#flags').innerHTML = report.flags.map(f => `<div class="flag ${f.level}"><b>${LEVEL[f.level]} · ${esc(f.title)}</b><p>${esc(f.detail)}${f.functions.length ? ' <span class=fnl>(' + f.functions.map(esc).join(', ') + ')</span>' : ''}</p></div>`).join('')
   const groups = {}; for (const f of report.functions) (groups[f.category] ||= []).push(f)
   $('#fns').innerHTML = Object.keys(CAT).filter(k => groups[k]).map(k => k === 'read'
     ? `<div class=cat>${CAT[k]}</div><p class=reads>${groups[k].map(f => `<code>${esc(f.name)}</code>`).join(', ')}</p>`
