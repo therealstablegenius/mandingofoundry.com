@@ -29,6 +29,7 @@
     "start": "node server.mjs",
     "test": "node compile.mjs && node test.mjs",
     "build": "node compile.mjs && esbuild browser.mjs --bundle --minify --outfile=../public/traits.js && esbuild wallet.mjs --bundle --minify --outfile=../public/wallet.js && esbuild export.mjs --bundle --minify --outfile=../public/export.js",
-    "scale": "node scale.mjs"
+    "scale": "node scale.mjs",
+    "check:contracts": "node compile.mjs && node sim-check.mjs"
   }
 }

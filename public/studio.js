@@ -28,6 +28,8 @@ function modal(title,msg){panel.replaceChildren();add('h2',title);if(msg)add('p'
 $('close').onclick=()=>dlg.close()
 $('expand').onclick=()=>{modal('Artwork');add('img','').src=art?$('preview').src:canvas.toDataURL()}
 $('fees').onclick=()=>modal('Pricing','Single artwork costs $19. Collections of two or more cost $19 plus $0.05 per item. 100 items cost $24 and 10,000 cost $519. ETH quotes use a separate rate of 0.006 ETH plus 0.000015 ETH per item for collections. '+(paidMode?'Confirm the final quote before paying.':'Demo only. No payment or blockchain transaction occurs.'))
+function contractInfo(){modal('What does this smart contract do?');panel.append($('contractinfo').content.cloneNode(true));dlg.classList.add('wide');dlg.addEventListener('close',()=>dlg.classList.remove('wide'),{once:true})}
+$('contractlink').onclick=contractInfo;$('contractbtn').onclick=()=>location.assign('/contracts.html')
 let promptEvent,art
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e})
 $('install').onclick=async()=>{if(promptEvent){await promptEvent.prompt();promptEvent=null}else modal('Install Mandingo Foundry','On iPhone or iPad, open in Safari, tap Share and choose Add to Home Screen. In Chrome or Edge, look for Install app in the browser menu. Installation depends on browser support.')}

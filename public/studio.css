@@ -41,3 +41,9 @@ aside{position:sticky;top:18px}aside .panel .art{box-shadow:0 0 0 1px #d4af3740,
 .choices{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
 #player{width:100%;margin:-6px 0 14px;height:40px;color-scheme:dark;accent-color:var(--gold)}
 #musicgroup{margin-top:18px}#musicgroup code{color:var(--light);font-size:13px}.cover{margin-top:12px;gap:12px;justify-content:flex-start;flex-wrap:wrap}#coverbtn{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+dialog.wide{width:min(640px,94%);max-height:86vh;overflow:auto}.contract h3{font-size:17px;margin:20px 0 4px;color:var(--light)}.contract p,.contract li{font-size:15px;line-height:1.55}.contract ul{padding-left:20px;margin:6px 0;color:#b7b3ac}.contract b{display:inline;color:#fafaf9}.ctag{display:inline-block;margin:0 0 8px!important;font-size:12px!important;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#ffdfcc!important;background:#350d0c;border:1px solid #991b1b;border-radius:20px;padding:5px 11px}.whatis{margin:10px 0 2px;font-size:13px}
+@media(max-width:850px){.tabs{gap:14px}.tabs button{font-size:13px}}
+.tabs{gap:22px}.tabs button{white-space:nowrap}.brand{white-space:nowrap}
+@media(max-width:1180px){.tabs{gap:16px}.tabs button{font-size:13px}.mode{display:none}}
+@media(max-width:850px){.tabs{gap:12px;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.mode{display:inline-block}}
+.explore{display:inline-block;font-weight:800;border:1px solid var(--gold);border-radius:10px;padding:10px 14px;margin:4px 0 6px;text-decoration:none}

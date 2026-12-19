@@ -40,9 +40,13 @@ Local tests cover 10,000 unique seeded combinations, four PNGs, deterministic CA
 
 In browser mode, **Music** takes one MP3, WAV, FLAC, OGG or M4A file up to 50 MB plus optional PNG, JPG or WebP cover art (the gold HRM emblem is used if none is added). The export holds `1.<ext>`, `1-cover.<ext>`, `1.json` and `proof.json`. In the metadata, `image` is the cover's IPFS address and `animation_url` is the track's, both also listed with their MIME types under `properties.files`, alongside the audio's SHA-256. Artist, optional genre and BPM, duration and format become attributes. File types are checked by their bytes. The Node engine and contracts do not handle music yet.
 
+## Contract Explorer
+
+`/contracts.html` explains every function of `NFTStudioFactory`, `Art721`/`Art1155` and `SaaSPaymentSplitter` in plain language (who can call it, what it does, when it refuses) and shows the real source from `public/contracts/`. Its sandbox runs `public/contract-sim.js`, a line-by-line model of the contracts. `npm run check:contracts` in `engine` compiles the contracts, replays 64 scenarios on both the model and the bytecode in Ganache, requires identical outcomes, and fails if `public/contracts/*.sol` drift from `engine/*.sol`.
+
 ## Ask Ezmerelda
 
-The studio's **Ask Ezmerelda** tab answers questions about NFTs and the studio through `/api/ezmerelda` on the Worker. Answers come from a 116-entry knowledge base, with an optional Ollama model behind a citation proof gate. She cannot mint, pay or sign. See [ezmerelda/README.md](ezmerelda/README.md).
+The studio's **Ask Ezmerelda** tab answers questions about NFTs and the studio through `/api/ezmerelda` on the Worker. Answers come from a 123-entry knowledge base, with an optional Ollama model behind a citation proof gate. She cannot mint, pay or sign. See [ezmerelda/README.md](ezmerelda/README.md).
 
 ## Cloudflare and AWS
 
