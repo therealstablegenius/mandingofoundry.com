@@ -12,7 +12,7 @@ export default {async fetch(request,env,ctx){
  return Response.json(await ask(question,env),{headers:{'cache-control':'no-store'}})
  }
  const origin=env.FOUNDRY_ORIGIN
- if(url.pathname==='/')return Response.redirect(url.origin+'/studio.html',302)
+ if(url.pathname==='/'||url.pathname==='/index.html'){const page=await env.ASSETS.fetch(new Request(url.origin+'/index.html',request));const r=new Response(page.body,page);r.headers.set('content-type','text/html; charset=utf-8');r.headers.set('X-Content-Type-Options','nosniff');r.headers.set('Referrer-Policy','no-referrer');r.headers.set('Content-Security-Policy',"default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");return r}
  if(url.pathname==='/healthz')return Response.json({service:'Mandingo Foundry',mode:origin?'server':'browser'})
  if(url.pathname.startsWith('/api/')||url.pathname==='/webhooks/stripe'||url.pathname==='/runtime.js'){
  if(!origin){

@@ -5,18 +5,31 @@
 import {analyze, analyzeBytecode, facts} from './public/decoder/analyze.js'
 import {reportHTML, reportText} from './public/decoder/report.js'
 
-const CHAIN = 8453, RPC = 'https://mainnet.base.org'
+const CHAIN = 8453, RPCS = ['https://base-rpc.publicnode.com', 'https://base.drpc.org', 'https://mainnet.base.org', 'https://1rpc.io/base']
+let rpcList = RPCS // a private endpoint in env.BASE_RPC goes first
 const IMPL_SLOT = '0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc'
 const ADMIN_SLOT = '0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103'
 const ZERO = '0x0000000000000000000000000000000000000000'
 const json = (body, status = 200, extra = {}) => Response.json(body, {status, headers: {'cache-control': 'no-store', ...extra}})
 const isAddr = a => /^0x[0-9a-fA-F]{40}$/.test(a || '')
 
-async function rpc(method, params) {
-  const r = await fetch(RPC, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({jsonrpc: '2.0', id: 1, method, params})})
-  if (!r.ok) throw new Error('Base RPC ' + r.status)
-  const j = await r.json(); if (j.error) throw new Error(j.error.message || 'RPC error'); return j.result
+// One batched JSON-RPC request, failing over across endpoints (rate limits, outages).
+// Each call: [method, params, optional=false]. Optional calls (like owner()) may fail without failing the batch.
+async function rpcBatch(calls) {
+  let last
+  for (const url of rpcList) {
+    try {
+      const r = await fetch(url, {method: 'POST', headers: {'content-type': 'application/json'}, signal: AbortSignal.timeout(6000), body: JSON.stringify(calls.map(([method, params], id) => ({jsonrpc: '2.0', id, method, params})))})
+      if (!r.ok) { last = new Error('Base RPC ' + r.status); continue }
+      const out = await r.json(); if (!Array.isArray(out)) { last = new Error('Base RPC sent no batch'); continue }
+      const byId = Object.fromEntries(out.map(x => [x.id, x]))
+      if (calls.some(([, , optional], i) => !optional && (!byId[i] || byId[i].error))) { last = new Error(byId[0]?.error?.message || 'Base RPC error'); continue }
+      return calls.map((_, i) => byId[i]?.error ? null : byId[i]?.result ?? null)
+    } catch (e) { last = e }
+  }
+  throw last || new Error('Base RPC unavailable')
 }
+const rpc = async (method, params) => (await rpcBatch([[method, params]]))[0]
 const slotAddr = v => { if (!v || /^0x0*$/.test(v)) return null; const a = '0x' + v.slice(-40); return a === ZERO ? null : a }
 
 // ---- bytecode (ported from the Rust engine, with its scanning fixed) ----
@@ -83,7 +96,7 @@ export function inspectBytecode(code, {implSlot, adminSlot} = {}) {
 }
 export async function lookup(address, opts = {}) {
   const addr = address.toLowerCase()
-  const [code, implSlot, adminSlot, ownerRaw] = await Promise.all([rpc('eth_getCode', [addr, 'latest']), rpc('eth_getStorageAt', [addr, IMPL_SLOT, 'latest']), rpc('eth_getStorageAt', [addr, ADMIN_SLOT, 'latest']), rpc('eth_call', [{to: addr, data: '0x8da5cb5b'}, 'latest']).catch(() => null)])
+  const [code, implSlot, adminSlot, ownerRaw] = await rpcBatch([['eth_getCode', [addr, 'latest']], ['eth_getStorageAt', [addr, IMPL_SLOT, 'latest']], ['eth_getStorageAt', [addr, ADMIN_SLOT, 'latest']], ['eth_call', [{to: addr, data: '0x8da5cb5b'}, 'latest'], true]])
   if (!code || code === '0x') return {ok: false, error: 'There is no contract at this address on Base. It may be a wallet, or a contract on another chain.'}
   const owner = ownerRaw && ownerRaw.length === 66 ? '0x' + ownerRaw.slice(-40) : null
   const bc = inspectBytecode(code, {implSlot, adminSlot})
@@ -126,6 +139,7 @@ export async function summarize(facts, env) {
 // ---- router ----
 export async function handleDecode(request, env, ctx) {
   const url = new URL(request.url), p = url.pathname
+  rpcList = env.BASE_RPC && /^https:\/\//.test(env.BASE_RPC) ? [env.BASE_RPC, ...RPCS] : RPCS
   try {
     if (p === '/api/decode/source') {
       if (request.method !== 'GET') return json({error: 'GET only'}, 405)
